@@ -7,6 +7,7 @@ import { buildAvatar, Walker, islandOf, routeTo } from './player.js';
 import { Arena, runEncounter, abort as abortEncounter, currentEncounter } from './encounter.js';
 import { Showcase, openBook, closeBook, openDetail } from './book.js';
 import { Speech, Audio, Music } from './audio.js';
+import { openShare } from './share.js';
 import { $, el, CFG, tr, talk, phrase, bubble, hideBubble, toast, swirl, flash, confetti, portrait, hasPortrait, wire, crName } from './ui.js';
 import { LETTERS, CREATURES, ZONES, zoneOf } from './data.js';
 import { Q, drawLetter } from './models.js';
@@ -465,6 +466,7 @@ function openBookUI() { if (busy) return; Speech.stop(); hideBubble(); mode = 'b
 // ---------------- Titel und Figurenwahl ----------------
 function showTitle() {
   mode = 'title';
+  wire($('bShare'), () => openShare(state));
   $('title').classList.remove('hide');
   wire($('bPlay'), async () => {
     Audio.ensure(); Speech.unlock();
@@ -543,7 +545,7 @@ function openParent() {
     <div class="grp"><div class="lbl">${L('Graphics', 'Grafik')}</div>${seg('quality', [['auto', 'Auto'], ['high', L('High', 'Hoch')], ['medium', L('Medium', 'Mittel')], ['low', L('Low', 'Niedrig')]])}
       <div class="note">${L('Current', 'Aktuell')}: ${core.quality}. ${L('"Low" saves battery.', '„Niedrig“ spart Akku.')}</div></div>
     <div class="grp"><div class="lbl">${L('Progress', 'Fortschritt')}: ${state.caught.length}/28 ${L('letters', 'Buchstaben')}, ⭐ ${state.stars}</div>
-      <div class="seg"><button id="pAvatar">🧒 ${L('Change player', 'Spielfigur ändern')}</button><button id="pUnlock">🌉 ${L('Open all islands', 'Alle Inseln öffnen')}</button><button id="pReset" class="danger">🗑️ ${L('Start over', 'Neu anfangen')}</button></div>
+      <div class="seg"><button id="pAvatar">🧒 ${L('Change player', 'Spielfigur ändern')}</button><button id="pUnlock">🌉 ${L('Open all islands', 'Alle Inseln öffnen')}</button><button id="pShare">📤 ${L('Share game', 'Spiel teilen')}</button><button id="pReset" class="danger">🗑️ ${L('Start over', 'Neu anfangen')}</button></div>
       <div class="note">${L('Tip: on iPad use Share › Add to Home Screen. The game then works offline like an app.', 'Tipp: Auf dem iPad über Teilen › Zum Home-Bildschirm hinzufügen. Dann läuft das Spiel offline wie eine App.')}</div></div>
     <div class="grp note">Harfimon · 3D: three.js · ${L('Font', 'Schrift')}: Baloo Bhaijaan 2 (SIL Open Font License) · ${L('All characters are original.', 'Alle Figuren sind eigene Entwürfe.')}</div>
     <div style="text-align:center;margin-top:10px"><button class="btn green" id="pClose">✓</button></div>`;
@@ -559,6 +561,7 @@ function openParent() {
   P.querySelector('#pTest').onclick = () => { Speech.stop(); Speech.say('أَهْلًا! أَنَا أَرْنَب.', 'ar'); if (state.lang !== 'ar') Speech.say(L('Hello! This is the helper voice.', 'Hallo! Das ist die Hilfsstimme.'), state.lang); };
   P.querySelector('#pAvatar').onclick = () => { $('parent').classList.add('hide'); $('hud').classList.add('hide'); pickAvatar(false); };
   P.querySelector('#pUnlock').onclick = () => { state.unlockAll = true; save(); refreshIslands(false); Audio.play('build'); toast('🌉 ✓'); };
+  P.querySelector('#pShare').onclick = () => openShare(state);
   let resetArm = false;
   P.querySelector('#pReset').onclick = (e) => {
     if (!resetArm) { resetArm = true; e.target.textContent = L('Really? Tap again', 'Wirklich? Nochmal tippen'); return; }

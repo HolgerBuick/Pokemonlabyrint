@@ -179,3 +179,6 @@ Noch nicht geprüft:
 
 - three.js: MIT-Lizenz, siehe `THIRD_PARTY.md`
 - Schrift Baloo Bhaijaan 2: SIL Open Font License 1.1, siehe `fonts/OFL.txt`
+
+## Teilen
+Auf dem Startbildschirm (📤 unten rechts) und im Eltern-Menü gibt es „Teilen“: QR-Code zur Spiele-Seite (https://holgerbuick.github.io/Pokemonlabyrint/), Teilen-Menü des Geräts, Link kopieren, WhatsApp, Telegram, E-Mail, SMS, Facebook, X und QR-Bild speichern. Der QR-Code entsteht im Spiel mit der Bibliothek `uqr` (MIT).

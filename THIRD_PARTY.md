@@ -31,3 +31,6 @@ THE SOFTWARE.
 ## Baloo Bhaijaan 2 (Schrift)
 
 Über @fontsource/baloo-bhaijaan-2, Dateien in `fonts/`. Lizenz: SIL Open Font License 1.1, vollständiger Text in `fonts/OFL.txt`.
+
+## uqr 0.1.3 (MIT)
+QR-Code-Erzeugung. Copyright (c) Project Nayuki, (c) 2023 Anthony Fu. Lizenz: https://github.com/unjs/uqr/blob/main/LICENSE

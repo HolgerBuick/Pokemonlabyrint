@@ -192,6 +192,19 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .chip .hl{color:var(--p)}
 #detPanel .acts{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px}
 /* Eltern */
+#share{z-index:82;display:flex;align-items:center;justify-content:center;background:rgba(20,30,70,.5)}
+#share .c{width:min(94vw,640px);max-height:94vh;overflow-y:auto;padding:14px 20px 16px;background:rgba(255,253,246,.99);touch-action:pan-y;text-align:center}
+#share .c{position:relative}
+#share .shX{position:absolute;top:8px;right:8px;width:52px;height:52px;min-width:52px;min-height:52px;font-size:24px}
+#share h2{margin:0 0 8px;font-size:30px}
+#share .shr{display:flex;gap:16px;align-items:center;justify-content:center;flex-wrap:wrap}
+#share .qrBox{width:min(62vw,40vh,300px);aspect-ratio:1;flex:none;border:4px solid var(--ink);border-radius:18px;padding:4px;background:#fff}
+#share .shrBtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;flex:1 1 200px;max-width:320px}
+#share .sb{padding:6px 14px;border-radius:99px;border:3px solid var(--ink);background:#fff;font-weight:800;font-size:18px;box-shadow:0 3px 0 rgba(42,32,64,.4)}
+#share .sb.blue{background:var(--b);color:#fff;flex:1 1 100%}
+#share .shUrl{margin-top:8px;font-weight:800;font-size:18px;color:var(--b2);word-break:break-all;-webkit-user-select:text;user-select:text}
+#share .shNote{font-size:14px;color:#6a5f8a}
+#bShare{position:absolute;right:calc(18px + var(--safe-r));bottom:calc(18px + var(--safe-b))}
 #parent{z-index:80;display:flex;align-items:center;justify-content:center;background:rgba(20,30,70,.5)}
 #parent .c{width:min(94vw,620px);max-height:92vh;overflow-y:auto;padding:18px 24px 24px;font-size:20px;touch-action:pan-y}
 #parent h2{margin:0 0 6px;font-size:32px}
@@ -254,7 +267,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 <div id="load" class="layer"><div class="logo">Harfimon</div><div class="logoAr ar">حَرْفِيمُون</div><div class="bar"><i id="loadBar"></i></div></div>
 <div id="title" class="layer hide">
   <div class="logoBox"><span class="en">Harf<b>i</b>mon</span><span class="arT ar">حَرْفِيمُون</span><span class="sub" id="tSub">Letter Islands</span></div>
-  <div class="row"><button class="btn big green tapme" id="bPlay">▶</button></div>
+  <div class="row"><button class="btn big green tapme" id="bPlay">▶</button><button class="btn round blue" id="bShare" aria-label="Share">📤</button></div>
 </div>
 <div id="pick" class="layer hide"><h2 id="pickT">Who are you?</h2><div class="cards" id="pickCards"></div></div>
 <div id="hud" class="layer hide">
@@ -275,6 +288,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 <div id="detail" class="layer hide"><button class="btn round white" id="detBack">✕</button><div id="detPanel" class="panel"></div></div>
 <div id="card" class="layer hide"><div class="c panel"><div class="rays"></div><div class="t" id="cardT">New friend!</div><img class="pic" id="cardPic" alt=""><div class="nm ar" id="cardNm"></div><div class="nm2" id="cardNm2"></div><div class="lt ar" id="cardL"></div><div class="row"><button class="btn round blue" id="cardSay">🔊</button><button class="btn big green" id="cardOk">✓</button></div></div></div>
 <div id="champ" class="layer hide"><div class="c panel"><div class="rays"></div><div class="tro">🏆</div><div class="nm ar">بَطَلُ الحُرُوف</div><div class="nm2" id="champT"></div><div class="g28" id="champGrid"></div><div class="row"><button class="btn round blue" id="champSay">🔊</button><button class="btn big green" id="champOk">✓</button></div></div></div>
+<div id="share" class="layer hide"><div class="c panel" id="shareC"></div></div>
 <div id="parent" class="layer hide"><div class="c panel" id="parentC"></div></div>
 <div id="bubble" class="panel"><span class="ar" id="bubAr"></span><span class="hl" id="bubHl"></span></div>
 <div id="toast" class="panel"></div>

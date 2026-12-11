@@ -3,6 +3,13 @@
   "private": true,
   "version": "1.0.0",
   "description": "Harfimon - 3D Arabic letter adventure for young children",
-  "scripts": { "build": "node build.mjs" },
-  "devDependencies": { "esbuild": "0.28.2", "three": "0.187.0", "@fontsource/baloo-bhaijaan-2": "5.3.1" }
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/baloo-bhaijaan-2": "5.3.1",
+    "esbuild": "0.28.2",
+    "three": "0.187.0",
+    "uqr": "0.1.3"
+  }
 }
