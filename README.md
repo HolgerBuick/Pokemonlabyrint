@@ -1,13 +1,181 @@
-# Pokémon Garden
+# Harfimon – حَرْفِيمُون – Buchstaben-Inseln
 
-Spiel für Kinder, eine einzige Datei (`index.html`), läuft offline im Browser, für iPad-Touch gebaut.
+Ein 3D-Abenteuer für Kinder ab etwa 5 Jahren, das das **arabische Alphabet** lehrt.
+Auf sieben Inseln leben 28 freundliche Fantasiewesen, die **Harfimon**. Zu jedem Buchstaben gehört eines,
+und sein Name beginnt mit diesem Buchstaben, zum Beispiel أَرْنَب (Hase) für ا.
+Das Kind sucht die Harfimon, spielt mit ihnen kleine Lernspiele und gewinnt sie als Freunde.
 
-- **Freunde:** laufen frei durch den Garten. Antippen = Name und Geräusch, ziehen = hochheben, auf den Boden tippen = alle kommen angelaufen.
-- **Verschmelzen:** Treffen sich zwei erwachsene Freunde, entsteht ein Baby mit gemischten Farben, Ohren, Schwanz, Muster und Elementen (🔥💧🍃⚡✨) und einem gemischten Namen. Alle Entdeckungen stehen im 📖 Freundebuch (dort kann man sie wieder einladen).
-- **Zug:** GO/STOP-Knopf oder den Zug antippen. Steht er, tippt man einen Freund an (oder zieht ihn auf einen Wagen), dann steigt er ein. Zum Aussteigen den Mitfahrer antippen. Zwei Freunde im selben Wagen bekommen unterwegs ein Baby.
-- Gespeichert wird im Browser (`localStorage`): Garten und Freundebuch.
+Das Spiel läuft im Browser: auf dem iPad, auf Android-Tablets und -Handys und am Computer.
+Nach dem ersten Start funktioniert es auch **ohne Internet**.
 
-Die Figuren sind eigene, im Code gezeichnete Fantasiewesen (keine offiziellen Bilder).
+**Spielen:** <https://holgerbuick.github.io/Pokemonlabyrint/>
+Dafür muss GitHub Pages eingeschaltet sein, siehe unten.
 
-**iPad:** Seite in Safari öffnen → Teilen → „Zum Home-Bildschirm“. Danach läuft sie ohne Netz (Service Worker `sw.js`; bei Dateiänderungen `VERSION` darin erhöhen).
-Lokal testen: `python3 -m http.server` im Ordner `pokemon-garden/`. Symbole neu erzeugen: `python3 make_icons.py`.
+---
+
+## So wird gespielt
+
+1. **▶ tippen** und eine Figur wählen: Junge, Mädchen oder Mädchen mit Kopftuch.
+2. **Laufen:**
+   - Auf den Boden tippen, dann läuft die Figur dorthin.
+   - Den Finger gedrückt halten, dann läuft sie in diese Richtung.
+3. **Ein Harfimon antippen** startet eine Begegnung mit drei kurzen Lernspielen:
+   - **Buchstaben finden:** „Wo ist der Buchstabe …?“
+   - **Hören:** Der Laut wird vorgesprochen, das Kind tippt den passenden Buchstaben.
+   - **Anlaut-Bild:** „Welches Bild beginnt mit …?“
+   - **Blasen platzen lassen:** alle Blasen mit dem richtigen Buchstaben antippen.
+   - **Nachfahren:** den Buchstaben mit dem Finger nachspuren.
+4. Jede geschaffte Runde gibt ein ❤️. Mit drei Herzen tippt das Kind auf den Bildschirm.
+   Dann fliegt der Freundschaftsball, und das Harfimon wird ein neuer Freund.
+   Der neueste Freund läuft danach hinter der Figur her.
+5. Sind alle **vier Freunde einer Insel** gefunden, baut sich eine **Brücke** zur nächsten Insel.
+6. Wenn alle **28 Buchstaben** gefunden sind, gibt es ein großes Fest mit allen Freunden und eine **Urkunde „Buchstaben-Champion“**.
+
+**Das Buchstabenbuch** (📖 oben links, oder auf das blaue Buchstabenhaus tippen) zeigt alle 28 Buchstaben. Zu jedem Buchstaben gibt es:
+
+- die drei Laute (a, i, u);
+- die Buchstabenformen (allein, am Anfang, in der Mitte, am Ende);
+- Beispielwörter, bei denen der erste Buchstabe farbig hervorgehoben ist;
+- Knöpfe für Nachfahren, ein Übungsspiel und „Lauf mit mir“.
+
+Bei noch nicht gefundenen Harfimon verrät das Buch, auf welcher Insel sie wohnen.
+
+Die Buchstaben, Laute und Wörter werden **immer auf Arabisch** vorgesprochen.
+Erklärungen kommen in der **Hilfssprache**: Deutsch, Englisch oder gar keine (nur Arabisch).
+
+## Inseln und Buchstaben
+
+**1. Blumenwiese – المَرْج**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ا | أَلِف (Alif) | أَرْنَب (Arnab) | Hase |
+| ب | بَاء (Baa) | بَطَّة (Batta) | Ente |
+| ت | تَاء (Taa) | تِمْسَاح (Timsah) | Krokodil |
+| ث | ثَاء (Thaa) | ثَعْلَب (Tha'lab) | Fuchs |
+
+**2. Wüstenoase – الصَّحْرَاء**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ج | جِيم (Jiim) | جَمَل (Jamal) | Kamel |
+| ح | حَاء (Ḥaa) | حِرْبَاء (Hirbaa) | Chamäleon |
+| خ | خَاء (Khaa) | خُنْفُسَاء (Khunfusaa) | Marienkäfer |
+| د | دَال (Daal) | دِينَاصُور (Dinasur) | Dinosaurier |
+
+**3. Obstgarten – البُسْتَان**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ذ | ذَال (Dhaal) | ذُرَة (Dhura) | Mais |
+| ر | رَاء (Raa) | رُمَّان (Rumman) | Granatapfel |
+| ز | زَاي (Zaay) | زَرَافَة (Zarafa) | Giraffe |
+| س | سِين (Siin) | سُلَحْفَاة (Sulahfa) | Schildkröte |
+
+**4. Sonnenstrand – الشَّاطِئ**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ش | شِين (Shiin) | شَمْس (Shams) | Sonne |
+| ص | صَاد (Saad) | صَدَفَة (Sadafa) | Muschel |
+| ض | ضَاد (Daad) | ضِفْدَع (Difda') | Frosch |
+| ط | طَاء (Ṭaa) | طَاوُوس (Tawus) | Pfau |
+
+**5. Savanne – السَّافَانَا**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ظ | ظَاء (Dhaa) | ظَرْف (Dharf) | Briefumschlag |
+| ع | عَيْن (Ayn) | عُصْفُور ('Usfur) | Spatz |
+| غ | غَيْن (Ghayn) | غَزَال (Ghazal) | Gazelle |
+| ف | فَاء (Faa) | فِيل (Fil) | Elefant |
+
+**6. Dschungel – الغَابَة**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ق | قَاف (Qaaf) | قِرْد (Qird) | Affe |
+| ك | كَاف (Kaaf) | كَنْغَر (Kangar) | Känguru |
+| ل | لَام (Laam) | لَيْمُون (Laymun) | Zitrone |
+| م | مِيم (Miim) | مَوْز (Mawz) | Banane |
+
+**7. Sternenhügel – تَلُّ النُّجُوم**
+
+| Buchstabe | Name | Harfimon | Bedeutung |
+|---|---|---|---|
+| ن | نُون (Nuun) | نَجْمَة (Najma) | Stern |
+| ه | هَاء (Haa) | هِلَال (Hilal) | Mondsichel |
+| و | وَاو (Waaw) | وَطْوَاط (Watwat) | Fledermaus |
+| ي | يَاء (Yaa) | يَرَاعَة (Yara'a) | Glühwürmchen |
+
+Ähnlich aussehende Buchstaben (zum Beispiel ب ت ث oder ج ح خ) kommen in den Spielen absichtlich als Ablenkung vor.
+So lernt das Kind, auf die Punkte zu achten.
+
+## Für Eltern
+
+**⚙ unten rechts zwei Sekunden gedrückt halten**, dann öffnet sich das Eltern-Menü. Ein kurzes Tippen reicht nicht, damit Kinder es nicht aus Versehen öffnen. Darin kann man einstellen:
+
+- **Hilfssprache:** Deutsch, Englisch oder nur Arabisch
+- **Stimme:** an oder aus; normal oder langsam; „Stimme testen“
+- **Musik und Geräusche:** jeweils an oder aus
+- **Grafik:** Automatisch, Hoch, Mittel oder Niedrig („Niedrig“ schont den Akku)
+- **Spielstand:** Figur wechseln, alle Inseln öffnen, von vorn beginnen (zweimal tippen)
+
+Der Spielstand wird automatisch auf dem Gerät gespeichert.
+
+### Arabische Stimme einrichten
+
+Das Spiel nutzt die Sprachausgabe des Geräts.
+
+- **iPad / iPhone:** Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Arabisch, dann eine Stimme laden (zum Beispiel „Maged“).
+- **Android:** In den Einstellungen die Sprachausgabe „Speech Services by Google“ wählen und dort Arabisch herunterladen.
+
+Im Eltern-Menü steht, ob eine arabische Stimme gefunden wurde.
+
+### Auf dem iPad wie eine App installieren
+
+In Safari das Spiel öffnen, dann **Teilen › Zum Home-Bildschirm**.
+Danach startet Harfimon im Vollbild und läuft nach dem ersten Start auch ohne Internet.
+
+### GitHub Pages einschalten (einmalig)
+
+Im Repository auf GitHub:
+
+1. **Settings › Pages** öffnen.
+2. Bei „Source“ **Deploy from a branch** wählen.
+3. Als Branch **main** und den Ordner **/ (root)** wählen, dann **Save** tippen.
+
+Nach ein bis zwei Minuten ist das Spiel unter <https://holgerbuick.github.io/Pokemonlabyrint/> erreichbar.
+
+---
+
+## Technik
+
+- **3D:** [three.js](https://threejs.org).
+  - Die Harfimon, die Spielfiguren, die Inseln, die Pflanzen und die Bauten sind alle im Code aus Grundformen gebaut. Es gibt keine fremden Modelle, Bilder oder Figuren.
+  - Musik und Geräusche werden im Browser erzeugt (WebAudio).
+- **Schrift:** Baloo Bhaijaan 2 (arabisch und lateinisch), liegt im Ordner `fonts/`.
+- **Aufbau:**
+  - `src/` – Quellcode: `main.js` (Ablauf), `world.js` (Inseln), `creatures.js` (28 Harfimon), `player.js` (Spielfiguren), `encounter.js` (Lernspiele), `book.js` (Buchstabenbuch), `audio.js` (Sprache, Klang, Musik), `data.js` (Buchstaben, Wörter, Sätze), `ui.js`, `core.js`, `models.js`
+  - `game.js` – fertiges Bündel aus `src/`, wird von `build.mjs` erzeugt; nicht von Hand ändern
+  - `index.html` – Seite mit allen Bildschirmen und dem CSS
+  - `sw.js` – Offline-Speicher; `build.mjs` trägt die Version automatisch ein
+  - `dev/` – Testseiten, z. B. `gallery.html` mit allen 28 Harfimon. Vorher mit esbuild bündeln: `npx esbuild dev/gallery.js --bundle --outfile=dev/gallery.bundle.js`
+- **Bauen:** `npm install`, danach `node build.mjs` (oder `node build.mjs --dev` für lesbaren Code).
+- **Testen:**
+  - Im Browser steht `window.HM` zur Verfügung, zum Beispiel `HM.encounter(3)`, `HM.teleport(2)` oder `HM.catchAll(28)`.
+  - Adress-Zusätze: `?mute` (ohne Sprache), `?nosw` (ohne Offline-Speicher), `?q=low|medium|high` (Grafik).
+
+### Noch nicht geprüft
+
+Getestet wurde mit Chromium ohne Grafikkarte (Software-3D) in verschiedenen Bildschirmgrößen und mit stummer Sprache.
+Noch nicht geprüft:
+
+- echtes iPad mit Safari und Touch;
+- die arabische Stimme auf einem echten Gerät;
+- die Geschwindigkeit auf älteren Geräten (das Spiel senkt die Grafikqualität bei Bedarf selbst).
+
+## Lizenzen
+
+- three.js: MIT-Lizenz, siehe `THIRD_PARTY.md`
+- Schrift Baloo Bhaijaan 2: SIL Open Font License 1.1, siehe `fonts/OFL.txt`

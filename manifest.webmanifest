@@ -1,2 +1,15 @@
-{"name":"Pokémon Garden","short_name":"Garden","start_url":"./index.html","scope":"./","display":"fullscreen","orientation":"any","background_color":"#3d9a52","theme_color":"#3d9a52",
-"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"}]}
+{
+  "name": "Harfimon – Letter Islands",
+  "short_name": "Harfimon",
+  "description": "A 3D adventure for young children to learn the Arabic alphabet.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#3f9dff",
+  "theme_color": "#3f9dff",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
