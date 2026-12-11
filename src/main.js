@@ -562,7 +562,8 @@ function openParent() {
   let resetArm = false;
   P.querySelector('#pReset').onclick = (e) => {
     if (!resetArm) { resetArm = true; e.target.textContent = L('Really? Tap again', 'Wirklich? Nochmal tippen'); return; }
-    localStorage.removeItem(SAVE_KEY); location.reload();
+    try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* kein Speicher */ }
+    location.reload();
   };
   P.querySelector('#pClose').onclick = () => { Audio.play('click'); $('parent').classList.add('hide'); };
 }
@@ -612,7 +613,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { Spe
 wire($('bBook'), () => openBookUI());
 setupParent();
 // Schaltfläche "Buch" im Buch zurück
-if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !params.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// in eingebetteten Seiten (z. B. Vorschau-Rahmen) kann schon der Zugriff auf serviceWorker scheitern
+try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !params.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Speicher weiter */ }
 
 // Testzugang
 window.HM = {
