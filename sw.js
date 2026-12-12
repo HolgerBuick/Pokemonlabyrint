@@ -1,5 +1,5 @@
 // Offline-Speicher: alle Spieldateien liegen nach dem ersten Start auf dem Gerät
-const VERSION = '2da75233c5';
+const VERSION = '14387194a0';
 const FILES = ["./","index.html","game.js","manifest.webmanifest","icons/icon-192.png","icons/icon-512.png","icons/apple-touch-icon.png","fonts/baloo-bhaijaan-2-arabic-500-normal.woff2","fonts/baloo-bhaijaan-2-arabic-700-normal.woff2","fonts/baloo-bhaijaan-2-arabic-800-normal.woff2","fonts/baloo-bhaijaan-2-latin-500-normal.woff2","fonts/baloo-bhaijaan-2-latin-700-normal.woff2","fonts/baloo-bhaijaan-2-latin-800-normal.woff2","fonts/baloo-bhaijaan-2-latin-ext-500-normal.woff2","fonts/baloo-bhaijaan-2-latin-ext-700-normal.woff2","fonts/baloo-bhaijaan-2-latin-ext-800-normal.woff2"];
 const CACHE = 'harfimon-' + VERSION;
 self.addEventListener('install', (e) => {

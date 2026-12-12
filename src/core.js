@@ -12,7 +12,9 @@ export const QUALITY = {
   high: { pr: 2, shadow: 2048, bloom: true, seg: 1, outline: true },
   medium: { pr: 1.5, shadow: 1024, bloom: false, seg: 1, outline: true },
   low: { pr: 1, shadow: 0, bloom: false, seg: 0.6, outline: false },
+  tiny: { pr: 0.75, shadow: 0, bloom: false, seg: 0.6, outline: false }, // nur von der Automatik für sehr schwache Geräte
 };
+export const AUTO_STEPS = ['high', 'medium', 'low', 'tiny'];
 
 export function createCore(canvas, qName = 'high') {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });

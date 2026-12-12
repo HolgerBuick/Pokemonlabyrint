@@ -1,6 +1,6 @@
 // Harfimon – Hauptprogramm: Laden, Titel, Inselwelt, Ablauf, Speichern
 import * as THREE from 'three';
-import { createCore, makeStars, FollowCam } from './core.js';
+import { createCore, makeStars, FollowCam, AUTO_STEPS } from './core.js';
 import { buildWorld, ISL, BRIDGES, openBridge, drawSign, groundH, terrainH, walkable, nearestIsland, OCC, inCollider, bridgeAt, PARTY, updateFade, FADERS } from './world.js';
 import { buildCreature, animate } from './creatures.js';
 import { buildAvatar, Walker, islandOf, routeTo } from './player.js';
@@ -47,7 +47,7 @@ async function boot() {
   try { await Promise.race([Promise.all(['500', '700', '800'].map((w) => document.fonts.load(`${w} 60px "Baloo Bhaijaan 2"`, 'ابتث Harfimon Ḥṭ'))), wait(4000)]); } catch (e) { /* weiter */ }
   prog(0.15); await nextFrame();
   const q = state.quality === 'auto' ? pickAutoQuality() : state.quality;
-  Q.seg = q === 'low' ? 0.6 : 1; Q.outline = q !== 'low';
+  Q.seg = q === 'low' || q === 'tiny' ? 0.6 : 1; Q.outline = q !== 'low' && q !== 'tiny';
   core = createCore($('c'), q); G.core = core;
   fcam = new FollowCam(core.camera);
   prog(0.25); await nextFrame();
@@ -81,11 +81,31 @@ async function boot() {
   document.documentElement.dataset.ready = '1';
   requestAnimationFrame(loop);
 }
+// Startstufe der Automatik: gemerkter Wert (7 Tage), sonst Schätzung nach Gerät
 function pickAutoQuality() {
-  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
   if (params.get('q')) return params.get('q');
-  if (mem <= 2 || cores <= 2) return 'low';
+  if (AUTO_STEPS.includes(state.autoQ) && Date.now() - (state.autoT || 0) < 7 * 864e5) return state.autoQ;
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  if (mem <= 2 || cores <= 4 && mem <= 3) return 'low';
+  const phone = /Android|iPhone|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 700);
+  if (phone) return mem <= 3 || cores <= 6 ? 'low' : 'medium';
   return 'high';
+}
+// Automatik: misst die Bildrate im Spiel und geht bei Rucklern Stufe für Stufe herunter (und merkt sich das)
+const autoQ = { t: 0, acc: 0, n: 0, slow: 0, wait: 3 };
+function autoQuality(raw, dt) {
+  if (state.quality !== 'auto' || mode !== 'world' || busy || document.hidden) { autoQ.acc = 0; autoQ.n = 0; autoQ.wait = Math.max(autoQ.wait, 2); return; }
+  if (autoQ.wait > 0) { autoQ.wait -= dt; autoQ.acc = 0; autoQ.n = 0; return; }
+  if (raw > 0.5) return; // einzelner Aussetzer (Laden, Tab-Wechsel) zählt nicht
+  autoQ.acc += raw; autoQ.n++;
+  if (autoQ.acc < 1.5) return;
+  const fps = autoQ.n / autoQ.acc; autoQ.acc = 0; autoQ.n = 0;
+  autoQ.slow = fps < 24 ? autoQ.slow + 2 : fps < 42 ? autoQ.slow + 1 : 0;
+  if (autoQ.slow >= 2) {
+    autoQ.slow = 0; autoQ.wait = 3;
+    const i = AUTO_STEPS.indexOf(core.quality);
+    if (i >= 0 && i < AUTO_STEPS.length - 1) { const q = AUTO_STEPS[i + 1]; core.setQuality(q); state.autoQ = q; state.autoT = Date.now(); save(); }
+  }
 }
 function startPoint() { const s = ISL[0]; return { x: s.x - 4, z: s.z + 9 }; }
 
@@ -558,7 +578,7 @@ function openParent() {
   P.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false;
     state[k] = v; save(); applySettings();
-    if (k === 'quality') { const q = v === 'auto' ? pickAutoQuality() : v; core.setQuality(q); }
+    if (k === 'quality') { if (v === 'auto') { state.autoQ = null; save(); autoQ.slow = 0; autoQ.wait = 3; } const q = v === 'auto' ? pickAutoQuality() : v; core.setQuality(q); }
     if (k === 'lang') updateHud(true);
     Audio.play('click'); openParent();
   }));
@@ -579,10 +599,10 @@ function openParent() {
 }
 
 // ---------------- Hauptschleife ----------------
-let last = performance.now(), fpsAcc = 0, fpsN = 0, fpsCheck = 0, porT = 0;
+let last = performance.now(), porT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; T += dt;
   if (mode === 'world' || mode === 'title') {
     if (mode === 'world') {
       player.update(dt);
@@ -604,11 +624,7 @@ function loop(now) {
     core.render();
     // Porträts im Leerlauf vorbereiten
     porT += dt; if (porT > 0.7 && mode === 'world' && !busy) { porT = 0; for (let i = 0; i < 28; i++) if (!hasPortrait(i)) { portrait(i); break; } }
-    // automatische Qualität
-    if (state.quality === 'auto' && mode === 'world') {
-      fpsAcc += dt; fpsN++; fpsCheck += dt;
-      if (fpsCheck > 5) { const fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0; fpsCheck = 0; if (fps < 38) { const q = core.quality === 'high' ? 'medium' : core.quality === 'medium' ? 'low' : null; if (q) core.setQuality(q); } }
-    }
+    autoQuality(raw, dt);
   } else if (mode === 'arena') { arena.update(dt); core.render(arena.scene, arena.camera); }
   else if (mode === 'show') { show.update(dt); core.render(show.scene, show.camera); }
 }

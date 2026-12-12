@@ -187,3 +187,6 @@ Auf dem Startbildschirm (📤 unten rechts) und im Eltern-Menü gibt es „Teile
 - **Installieren:** Auf Android/Chrome erscheint auf dem Startbildschirm unten links „📲 Installieren“ (auch im Eltern-Menü unter „App“). Auf dem iPad zeigt der Knopf die Schritte: Safari › Teilen › Zum Home-Bildschirm.
 - **Updates:** Das installierte Spiel fragt beim Start, beim Zurückkehren in die App und jede halbe Stunde bei GitHub nach einer neuen Version. Auf dem Startbildschirm lädt es sie sofort; mitten im Spiel erscheint unten ein Knopf „🔄 Update“. Der Spielstand bleibt erhalten. Im Eltern-Menü: „Nach Updates suchen“ und die aktuelle Versionsnummer.
 - Voraussetzung: GitHub Pages ist eingeschaltet (siehe oben).
+
+## Automatische Grafik
+Bei „Auto“ (Standard) schätzt das Spiel die Stufe nach dem Gerät (Handys starten niedriger) und misst dann die Bildrate. Ruckelt es, geht es Stufe für Stufe herunter (Hoch › Mittel › Niedrig › Sehr niedrig) und merkt sich das 7 Tage. Wer im Eltern-Menü wieder „Auto“ antippt, setzt die Messung zurück.
