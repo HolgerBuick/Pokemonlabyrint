@@ -3,7 +3,7 @@
 // ---------------- Sprache ----------------
 const LANGS = { ar: ['ar-SA', 'ar'], en: ['en-US', 'en-GB', 'en'], de: ['de-DE', 'de'] };
 export const Speech = {
-  on: true, rate: 0.82, voices: {}, list: [], speaking: false, onState: null, _q: Promise.resolve(), _gen: 0,
+  on: true, rate: 0.82, voices: {}, list: [], speaking: false, onState: null, arOk: false, onArOk: null, _q: Promise.resolve(), _gen: 0,
   init() {
     if (!('speechSynthesis' in window)) return;
     const load = () => {
@@ -30,6 +30,21 @@ export const Speech = {
     return cands.sort((a, b) => score(b) - score(a))[0];
   },
   has(k) { return !!this.voices[k]; },
+  hasAr() { return !!this.voices.ar || this.arOk; },
+  markAr(ok) { if (this.arOk === ok) return; this.arOk = ok; if (this.onArOk) this.onArOk(ok); },
+  // leiser Probelauf (nur nach einer Berührung): spricht das Gerät Arabisch, auch ohne gemeldete Stimme?
+  probeAr(ms = 2500) {
+    return new Promise((res) => {
+      if (!('speechSynthesis' in window) || this.voices.ar) return res(!!this.voices.ar);
+      const u = new SpeechSynthesisUtterance('أَهْلًا'); u.lang = 'ar-SA'; u.volume = 0;
+      const t0 = performance.now(); let done = false;
+      const end = (ok) => { if (done) return; done = true; clearTimeout(tm); if (ok !== null) this.markAr(ok); res(ok); };
+      const tm = setTimeout(() => { speechSynthesis.cancel(); end(null); }, ms);
+      u.onend = () => end(performance.now() - t0 > 250 ? true : null);
+      u.onerror = (e) => end(/language|voice/.test((e && e.error) || '') ? false : null);
+      try { speechSynthesis.speak(u); } catch (e) { end(null); }
+    });
+  },
   unlock() { // iOS braucht einen ersten Aufruf innerhalb einer Berührung
     if (!('speechSynthesis' in window) || this._unlocked) return;
     this._unlocked = true;
@@ -56,7 +71,10 @@ export const Speech = {
       let done = false;
       const fin = () => { if (done) return; done = true; clearTimeout(tm); this.setSpeaking(false); setTimeout(res, o.gap ?? 120); };
       const tm = setTimeout(fin, 1500 + text.length * 160);
-      u.onend = fin; u.onerror = fin;
+      // Arabisch ohne gemeldete Stimme (Android): hat die Sprach-App wirklich gesprochen? Dann merken
+      const probeAr = !v && lang === 'ar', t0 = performance.now();
+      u.onend = () => { if (probeAr && performance.now() - t0 > 250) this.markAr(true); fin(); };
+      u.onerror = (e) => { if (probeAr && e && /language|voice/.test(e.error || '')) this.markAr(false); fin(); };
       this.setSpeaking(true);
       try { speechSynthesis.speak(u); } catch (e) { fin(); }
       if (o.onStart) o.onStart();

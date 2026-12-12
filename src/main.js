@@ -8,7 +8,7 @@ import { Arena, runEncounter, abort as abortEncounter, currentEncounter } from '
 import { Showcase, openBook, closeBook, openDetail } from './book.js';
 import { Speech, Audio, Music } from './audio.js';
 import { openShare } from './share.js';
-import { openVoiceHelp, arabicMissing } from './voicehelp.js';
+import { openVoiceHelp, arabicMissing, isAndroid } from './voicehelp.js';
 import { setupUpdates, install, canInstall, refreshInstallBtn, checkNow, currentVersion, isStandalone } from './app.js';
 import { $, el, CFG, tr, talk, phrase, bubble, hideBubble, toast, swirl, flash, confetti, portrait, hasPortrait, wire, crName } from './ui.js';
 import { LETTERS, CREATURES, ZONES, zoneOf } from './data.js';
@@ -77,7 +77,8 @@ async function boot() {
   prog(1);
   await wait(250);
   $('load').style.opacity = 0; setTimeout(() => $('load').classList.add('hide'), 600);
-  Speech.init();
+  Speech.init(); Speech.arOk = !!state.arOk;
+  Speech.onArOk = (ok) => { state.arOk = ok; save(); };
   showTitle();
   document.documentElement.dataset.ready = '1';
   requestAnimationFrame(loop);
@@ -495,8 +496,12 @@ function showTitle() {
     Audio.ensure(); Speech.unlock();
     $('title').classList.add('hide');
     const go = () => { if (state.avatar < 0) pickAvatar(true); else enterWorld(); };
-    if (!state.voiceHelpSeen && arabicMissing()) { state.voiceHelpSeen = true; save(); openVoiceHelp(state, { first: true, onClose: go }); }
-    else go();
+    if (!state.voiceHelpSeen && arabicMissing()) {
+      // Android: leise prüfen, ob die Sprach-App Arabisch trotzdem kann
+      if (isAndroid) await Speech.probeAr();
+      if (arabicMissing()) { state.voiceHelpSeen = true; save(); openVoiceHelp(state, { first: true, onClose: go }); return; }
+    }
+    go();
   });
 }
 function pickAvatar(first) {
@@ -564,8 +569,8 @@ function openParent() {
     <div class="grp"><div class="lbl">${L('Helper language', 'Hilfssprache')}</div>${seg('lang', [['de', 'Deutsch'], ['en', 'English'], ['ar', 'عربي فقط']])}
       <div class="note">${L('Arabic letters and words are always spoken in Arabic. The helper language explains the games.', 'Arabische Buchstaben und Wörter werden immer arabisch gesprochen. Die Hilfssprache erklärt die Spiele.')}</div></div>
     <div class="grp"><div class="lbl">${L('Voice', 'Stimme')}</div>${seg('voice', [[true, L('On', 'An')], [false, L('Off', 'Aus')]])} ${seg('slow', [[false, L('Normal speed', 'Normal')], [true, L('Slow', 'Langsam')]])}
-      <div class="note">${arV ? '✅ ' + L('Arabic voice: ', 'Arabische Stimme: ') + arV.name + ' (' + arV.lang + ')' : '⚠️ ' + L('No Arabic voice found on this device. iPad: Settings › Accessibility › Spoken Content › Voices › Arabic (download a voice). Android: install Google Speech Services with Arabic.', 'Keine arabische Stimme auf diesem Gerät gefunden. iPad: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Arabisch (Stimme laden). Android: Google Sprachdienste mit Arabisch installieren.')}</div>
-      <div class="seg" style="margin-top:6px"><button id="pTest">🔊 ${L('Test voice', 'Stimme testen')}</button><button id="pVoiceHelp">🛠️ ${L('Help: install Arabic voice', 'Hilfe: arabische Stimme installieren')}</button></div></div>
+      <div class="note">${arV ? '✅ ' + L('Arabic voice: ', 'Arabische Stimme: ') + arV.name + ' (' + arV.lang + ')' : Speech.arOk ? '✅ ' + L('Arabic voice: works through the phone\'s speech app', 'Arabische Stimme: funktioniert über die Sprach-App des Handys') : '⚠️ ' + L('No Arabic voice found on this device. iPad: Settings › Accessibility › Spoken Content › Voices › Arabic (download a voice). Android: install Google Speech Services with Arabic.', 'Keine arabische Stimme auf diesem Gerät gefunden. iPad: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Arabisch (Stimme laden). Android: Google Sprachdienste mit Arabisch installieren.')}</div>
+      <div class="seg" style="margin-top:6px"><button id="pTest">🔊 ${L('Test Arabic', 'Arabisch testen')}</button>${state.lang === 'ar' ? '' : `<button id="pTestH">🔊 ${L('Test helper voice', 'Hilfsstimme testen')}</button>`}<button id="pVoiceHelp">🛠️ ${L('Help: install Arabic voice', 'Hilfe: arabische Stimme installieren')}</button></div></div>
     <div class="grp"><div class="lbl">${L('Music and sounds', 'Musik und Geräusche')}</div>${seg('music', [[true, '🎵 ' + L('On', 'An')], [false, '🎵 ' + L('Off', 'Aus')]])} ${seg('sfx', [[true, '🔔 ' + L('On', 'An')], [false, '🔔 ' + L('Off', 'Aus')]])}</div>
     <div class="grp"><div class="lbl">${L('Graphics', 'Grafik')}</div>${seg('quality', [['auto', 'Auto'], ['high', L('High', 'Hoch')], ['medium', L('Medium', 'Mittel')], ['low', L('Low', 'Niedrig')]])}
       <div class="note">${L('Current', 'Aktuell')}: ${core.quality}. ${L('"Low" saves battery.', '„Niedrig“ spart Akku.')}</div></div>
@@ -585,7 +590,8 @@ function openParent() {
     if (k === 'lang') updateHud(true);
     Audio.play('click'); openParent();
   }));
-  P.querySelector('#pTest').onclick = () => { Speech.stop(); Speech.say('أَهْلًا! أَنَا أَرْنَب.', 'ar'); if (state.lang !== 'ar') Speech.say(L('Hello! This is the helper voice.', 'Hallo! Das ist die Hilfsstimme.'), state.lang); };
+  P.querySelector('#pTest').onclick = () => { Speech.stop(); const was = Speech.arOk; Speech.say('أَهْلًا! أَنَا أَرْنَب.', 'ar').then(() => { if (Speech.arOk !== was && !$('parent').classList.contains('hide')) openParent(); }); };
+  const pth = P.querySelector('#pTestH'); if (pth) pth.onclick = () => { Speech.stop(); Speech.say(L('Hello! This is the helper voice.', 'Hallo! Das ist die Hilfsstimme.'), state.lang); };
   P.querySelector('#pAvatar').onclick = () => { $('parent').classList.add('hide'); $('hud').classList.add('hide'); pickAvatar(false); };
   P.querySelector('#pUnlock').onclick = () => { state.unlockAll = true; save(); refreshIslands(false); Audio.play('build'); toast('🌉 ✓'); };
   P.querySelector('#pShare').onclick = () => openShare(state);
