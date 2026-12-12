@@ -3,7 +3,7 @@
 // ---------------- Sprache ----------------
 const LANGS = { ar: ['ar-SA', 'ar'], en: ['en-US', 'en-GB', 'en'], de: ['de-DE', 'de'] };
 export const Speech = {
-  on: true, rate: 0.82, voices: {}, list: [], speaking: false, onState: null, arOk: false, onArOk: null, _q: Promise.resolve(), _gen: 0,
+  on: true, rate: 0.82, voices: {}, list: [], speaking: false, onState: null, arOk: false, onArOk: null, sawStart: false, stuckN: 0, _lastCancel: 0, _q: Promise.resolve(), _gen: 0,
   init() {
     if (!('speechSynthesis' in window)) return;
     const load = () => {
@@ -50,7 +50,9 @@ export const Speech = {
     this._unlocked = true;
     try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) { /* egal */ }
   },
-  stop() { this._gen++; this._q = Promise.resolve(); if ('speechSynthesis' in window) speechSynthesis.cancel(); this.setSpeaking(false); },
+  stop() { this._gen++; this._q = Promise.resolve(); this._lastCancel = performance.now(); if ('speechSynthesis' in window) speechSynthesis.cancel(); this.setSpeaking(false); },
+  // Sprachmotor zurücksetzen (hängt auf manchen Android-Geräten nach vielen cancel()-Aufrufen)
+  reset() { this.stop(); try { if ('speechSynthesis' in window) { speechSynthesis.cancel(); speechSynthesis.resume(); } } catch (e) { /* egal */ } },
   setSpeaking(v) { this.speaking = v; if (this.onState) this.onState(v); },
   // spricht nacheinander; gibt Promise zurück, das nach dem Sprechen erfüllt ist
   say(text, lang = 'ar', o = {}) {
@@ -59,25 +61,39 @@ export const Speech = {
     this._q = p.catch(() => {});
     return p;
   },
-  _speak(text, lang, o) {
+  _speak(text, lang, o, retry = 0) {
     return new Promise((res) => {
       if (!this.on || !text || !('speechSynthesis' in window)) { setTimeout(res, o.silentMs ?? 300); return; }
       const v = this.voices[lang];
       // keine arabische Stimme gemeldet: lieber still – außer auf Android, dort kann die Sprach-App Arabisch oft trotzdem
       if (!v && this.list.length && lang === 'ar' && !/Android/i.test(navigator.userAgent)) { setTimeout(res, 250); return; }
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = v ? v.lang : LANGS[lang][0]; if (v) u.voice = v;
-      u.rate = (o.rate ?? 1) * this.rate * (lang === 'ar' ? 0.95 : 1.05); u.pitch = o.pitch ?? 1.08; u.volume = 1;
-      let done = false;
-      const fin = () => { if (done) return; done = true; clearTimeout(tm); this.setSpeaking(false); setTimeout(res, o.gap ?? 120); };
-      const tm = setTimeout(fin, 1500 + text.length * 160);
-      // Arabisch ohne gemeldete Stimme (Android): hat die Sprach-App wirklich gesprochen? Dann merken
-      const probeAr = !v && lang === 'ar', t0 = performance.now();
-      u.onend = () => { if (probeAr && performance.now() - t0 > 250) this.markAr(true); fin(); };
-      u.onerror = (e) => { if (probeAr && e && /language|voice/.test(e.error || '')) this.markAr(false); fin(); };
-      this.setSpeaking(true);
-      try { speechSynthesis.speak(u); } catch (e) { fin(); }
-      if (o.onStart) o.onStart();
+      // direkt nach cancel() nicht sofort sprechen: sonst bleibt der Android-Sprachmotor manchmal hängen
+      const wait = Math.max(0, 220 - (performance.now() - this._lastCancel));
+      setTimeout(() => { try {
+        try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (e) { /* egal */ }
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = v ? v.lang : LANGS[lang][0]; try { if (v) u.voice = v; } catch (e) { /* ungültige Stimme: Standardstimme der Sprache */ }
+        u.rate = (o.rate ?? 1) * this.rate * (lang === 'ar' ? 0.95 : 1.05); u.pitch = o.pitch ?? 1.08; u.volume = 1;
+        let done = false, started = false;
+        const fin = () => { if (done) return; done = true; clearTimeout(tm); clearTimeout(wd); this.setSpeaking(false); setTimeout(res, o.gap ?? 120); };
+        const tm = setTimeout(fin, Math.max(1900, 1500 + text.length * 160));
+        // Wächter: hat der Sprachmotor nach 1,4 s nicht angefangen (obwohl er früher funktioniert hat), ist er hängengeblieben -> zurücksetzen und einmal neu versuchen
+        const wd = setTimeout(() => {
+          if (done || started || !this.sawStart) return;
+          this.stuckN++;
+          try { speechSynthesis.cancel(); speechSynthesis.resume(); } catch (e) { /* egal */ }
+          this._lastCancel = performance.now();
+          if (retry < 1) { done = true; clearTimeout(tm); res(this._speak(text, lang, o, retry + 1)); } else fin();
+        }, 1400);
+        // Arabisch ohne gemeldete Stimme (Android): hat die Sprach-App wirklich gesprochen? Dann merken
+        const probeAr = !v && lang === 'ar', t0 = performance.now();
+        u.onstart = () => { started = true; this.sawStart = true; };
+        u.onend = () => { if (probeAr && performance.now() - t0 > 250) this.markAr(true); fin(); };
+        u.onerror = (e) => { if (probeAr && e && /language|voice/.test(e.error || '')) this.markAr(false); fin(); };
+        this.setSpeaking(true);
+        try { speechSynthesis.speak(u); } catch (e) { fin(); }
+        if (o.onStart) o.onStart();
+      } catch (e) { res(); } }, wait);
     });
   },
 };
@@ -87,16 +103,36 @@ let ctx = null, master = null, sfxBus = null, musBus = null, comp = null;
 export const Audio = {
   sfxOn: true, musicOn: true, musicVol: 0.32, sfxVol: 0.75,
   ensure() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return ctx; }
+    if (ctx) { if (ctx.state !== 'running' && ctx.state !== 'closed') { try { ctx.resume().catch(() => {}); } catch (e) { /* egal */ } } return ctx; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     ctx = new AC();
     comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(ctx.destination);
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
     sfxBus = ctx.createGain(); sfxBus.gain.value = this.sfxOn ? this.sfxVol : 0; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = this.musicOn ? this.musicVol : 0; musBus.connect(master);
+    if (!this._wd) this._wd = setInterval(() => this.watch(), 1500);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
   },
+  // Wächter: bleibt der Ton stehen (Audiofokus verloren, Kontext hängt), erst fortsetzen, dann den Audio-Kontext neu aufbauen
+  _bad: 0, _lastT: -1, _lastRebuild: 0, rebuilds: 0,
+  watch() {
+    if (!ctx || document.hidden) { this._bad = 0; return; }
+    const stuck = ctx.state !== 'running' || (this._lastT >= 0 && ctx.currentTime - this._lastT < 0.2);
+    this._lastT = ctx.currentTime;
+    this._bad = stuck ? this._bad + 1 : 0;
+    if (this._bad === 1) { try { ctx.resume().catch(() => {}); } catch (e) { /* egal */ } }
+    if (this._bad >= 3 && performance.now() - this._lastRebuild > 8000) this.rebuild();
+  },
+  rebuild() {
+    this._lastRebuild = performance.now(); this._bad = 0; this._lastT = -1; this.rebuilds++;
+    const old = ctx; ctx = null;
+    try { if (old) old.close().catch(() => {}); } catch (e) { /* egal */ }
+    const c = this.ensure();
+    if (c) Music.next = c.currentTime + 0.1;
+    return c;
+  },
+  get state() { return ctx ? ctx.state : 'none'; },
   setSfx(on) { this.sfxOn = on; if (sfxBus) sfxBus.gain.value = on ? this.sfxVol : 0; },
   setMusic(on) { this.musicOn = on; if (musBus) musBus.gain.setTargetAtTime(on ? this.musicVol : 0, ctx.currentTime, 0.2); },
   duck(on) { if (musBus && this.musicOn) musBus.gain.setTargetAtTime(on ? this.musicVol * 0.35 : this.musicVol, ctx.currentTime, 0.15); },

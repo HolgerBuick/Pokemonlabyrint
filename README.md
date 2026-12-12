@@ -193,3 +193,6 @@ Bei „Auto“ (Standard) schätzt das Spiel die Stufe nach dem Gerät (Handys s
 
 ## Hilfe zur arabischen Stimme
 Findet das Gerät beim ersten Start keine arabische Stimme, öffnet sich nach ▶ einmalig eine Hilfe: Status (arabische Stimme, Hilfsstimme), „Stimme testen“, „Erneut prüfen“ und Schritte für Android, iPad/iPhone, Windows und Mac. Auf Android führt ein Knopf zu „Sprachdienste von Google“ im Play Store. Eine Webseite darf die Systemeinstellungen nicht direkt öffnen, daher die Schritte. Jederzeit erreichbar im Eltern-Menü: „Hilfe: arabische Stimme installieren“.
+
+## Ton fällt mitten im Spiel aus (Selbstheilung)
+Auf Android kann der Ton (Musik, Geräusche, Sprache) mitten im Spiel stumm werden. Gegenmittel: Ein Wächter prüft alle 1,5 s, ob der Audio-Kontext läuft und die Zeit weiterläuft; sonst wird er fortgesetzt und nach ca. 4 s neu aufgebaut. Der Sprachmotor bekommt nach einem `cancel()` 0,2 s Pause, und hängt er (kein Start nach 1,4 s), wird er zurückgesetzt und der Satz einmal neu gesprochen. Beim Zurückkehren in die App wird alles zurückgesetzt. Von Hand: Eltern-Menü › „Ton reparieren“.

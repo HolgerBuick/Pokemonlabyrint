@@ -570,7 +570,7 @@ function openParent() {
       <div class="note">${L('Arabic letters and words are always spoken in Arabic. The helper language explains the games.', 'Arabische Buchstaben und Wörter werden immer arabisch gesprochen. Die Hilfssprache erklärt die Spiele.')}</div></div>
     <div class="grp"><div class="lbl">${L('Voice', 'Stimme')}</div>${seg('voice', [[true, L('On', 'An')], [false, L('Off', 'Aus')]])} ${seg('slow', [[false, L('Normal speed', 'Normal')], [true, L('Slow', 'Langsam')]])}
       <div class="note">${arV ? '✅ ' + L('Arabic voice: ', 'Arabische Stimme: ') + arV.name + ' (' + arV.lang + ')' : Speech.arOk ? '✅ ' + L('Arabic voice: works through the phone\'s speech app', 'Arabische Stimme: funktioniert über die Sprach-App des Handys') : '⚠️ ' + L('No Arabic voice found on this device. iPad: Settings › Accessibility › Spoken Content › Voices › Arabic (download a voice). Android: install Google Speech Services with Arabic.', 'Keine arabische Stimme auf diesem Gerät gefunden. iPad: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Arabisch (Stimme laden). Android: Google Sprachdienste mit Arabisch installieren.')}</div>
-      <div class="seg" style="margin-top:6px"><button id="pTest">🔊 ${L('Test Arabic', 'Arabisch testen')}</button>${state.lang === 'ar' ? '' : `<button id="pTestH">🔊 ${L('Test helper voice', 'Hilfsstimme testen')}</button>`}<button id="pVoiceHelp">🛠️ ${L('Help: install Arabic voice', 'Hilfe: arabische Stimme installieren')}</button></div></div>
+      <div class="seg" style="margin-top:6px"><button id="pTest">🔊 ${L('Test Arabic', 'Arabisch testen')}</button>${state.lang === 'ar' ? '' : `<button id="pTestH">🔊 ${L('Test helper voice', 'Hilfsstimme testen')}</button>`}<button id="pFixAudio">🔧 ${L('Fix sound', 'Ton reparieren')}</button><button id="pVoiceHelp">🛠️ ${L('Help: install Arabic voice', 'Hilfe: arabische Stimme installieren')}</button></div></div>
     <div class="grp"><div class="lbl">${L('Music and sounds', 'Musik und Geräusche')}</div>${seg('music', [[true, '🎵 ' + L('On', 'An')], [false, '🎵 ' + L('Off', 'Aus')]])} ${seg('sfx', [[true, '🔔 ' + L('On', 'An')], [false, '🔔 ' + L('Off', 'Aus')]])}</div>
     <div class="grp"><div class="lbl">${L('Graphics', 'Grafik')}</div>${seg('quality', [['auto', 'Auto'], ['high', L('High', 'Hoch')], ['medium', L('Medium', 'Mittel')], ['low', L('Low', 'Niedrig')]])}
       <div class="note">${L('Current', 'Aktuell')}: ${core.quality}. ${L('"Low" saves battery.', '„Niedrig“ spart Akku.')}</div></div>
@@ -595,6 +595,7 @@ function openParent() {
   P.querySelector('#pAvatar').onclick = () => { $('parent').classList.add('hide'); $('hud').classList.add('hide'); pickAvatar(false); };
   P.querySelector('#pUnlock').onclick = () => { state.unlockAll = true; save(); refreshIslands(false); Audio.play('build'); toast('🌉 ✓'); };
   P.querySelector('#pShare').onclick = () => openShare(state);
+  P.querySelector('#pFixAudio').onclick = () => { Audio.rebuild(); Speech.reset(); Music.stop(); musicForZone(true); Audio.play('sparkle'); toast('🔧 ✓ ' + L('Sound restarted', 'Ton neu gestartet')); };
   P.querySelector('#pVoiceHelp').onclick = () => { Audio.play('click'); openVoiceHelp(state, { onClose: () => openParent() }); };
   const pi = P.querySelector('#pInstall'); if (pi) pi.onclick = () => { Audio.play('click'); install(); };
   P.querySelector('#pUpdate').onclick = () => { Audio.play('click'); checkNow(); };
@@ -645,7 +646,7 @@ const cv = $('c');
 cv.addEventListener('pointerdown', onDown); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Speech.stop(); Music.stop(); } else if (mode !== 'load') musicForZone(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { Speech.stop(); Music.stop(); } else { Speech.reset(); Audio.ensure(); if (mode !== 'load') musicForZone(true); } });
 wire($('bBook'), () => openBookUI());
 setupParent();
 // Schaltfläche "Buch" im Buch zurück
@@ -656,7 +657,7 @@ try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') &
 window.HM = {
   G, state, crs, get mode() { return mode; }, get busy() { return busy; },
   encounter: (i) => startEncounter(i), tap, player: () => player,
-  faders: FADERS,
+  faders: FADERS, audio: Audio, speech: Speech,
   champCard() { return champCard(); },
   place(x, z, yaw = 0) { player.stop(); player.place(x, z, yaw); fcam.snap(player.pos); updateHud(true); },
   teleport(z) { const s = ISL[z]; player.place(s.x - 3, s.z + 6, Math.PI); fcam.snap(player.pos); updateHud(true); },
