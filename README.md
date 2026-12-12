@@ -182,3 +182,8 @@ Noch nicht geprüft:
 
 ## Teilen
 Auf dem Startbildschirm (📤 unten rechts) und im Eltern-Menü gibt es „Teilen“: QR-Code zur Spiele-Seite (https://holgerbuick.github.io/Pokemonlabyrint/), Teilen-Menü des Geräts, Link kopieren, WhatsApp, Telegram, E-Mail, SMS, Facebook, X und QR-Bild speichern. Der QR-Code entsteht im Spiel mit der Bibliothek `uqr` (MIT).
+
+## Installieren und Updates
+- **Installieren:** Auf Android/Chrome erscheint auf dem Startbildschirm unten links „📲 Installieren“ (auch im Eltern-Menü unter „App“). Auf dem iPad zeigt der Knopf die Schritte: Safari › Teilen › Zum Home-Bildschirm.
+- **Updates:** Das installierte Spiel fragt beim Start, beim Zurückkehren in die App und jede halbe Stunde bei GitHub nach einer neuen Version. Auf dem Startbildschirm lädt es sie sofort; mitten im Spiel erscheint unten ein Knopf „🔄 Update“. Der Spielstand bleibt erhalten. Im Eltern-Menü: „Nach Updates suchen“ und die aktuelle Versionsnummer.
+- Voraussetzung: GitHub Pages ist eingeschaltet (siehe oben).

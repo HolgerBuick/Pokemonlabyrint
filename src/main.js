@@ -8,6 +8,7 @@ import { Arena, runEncounter, abort as abortEncounter, currentEncounter } from '
 import { Showcase, openBook, closeBook, openDetail } from './book.js';
 import { Speech, Audio, Music } from './audio.js';
 import { openShare } from './share.js';
+import { setupUpdates, install, canInstall, refreshInstallBtn, checkNow, currentVersion, isStandalone } from './app.js';
 import { $, el, CFG, tr, talk, phrase, bubble, hideBubble, toast, swirl, flash, confetti, portrait, hasPortrait, wire, crName } from './ui.js';
 import { LETTERS, CREATURES, ZONES, zoneOf } from './data.js';
 import { Q, drawLetter } from './models.js';
@@ -467,6 +468,7 @@ function openBookUI() { if (busy) return; Speech.stop(); hideBubble(); mode = 'b
 function showTitle() {
   mode = 'title';
   wire($('bShare'), () => openShare(state));
+  wire($('bInstall'), () => install()); refreshInstallBtn();
   $('title').classList.remove('hide');
   wire($('bPlay'), async () => {
     Audio.ensure(); Speech.unlock();
@@ -545,8 +547,10 @@ function openParent() {
     <div class="grp"><div class="lbl">${L('Graphics', 'Grafik')}</div>${seg('quality', [['auto', 'Auto'], ['high', L('High', 'Hoch')], ['medium', L('Medium', 'Mittel')], ['low', L('Low', 'Niedrig')]])}
       <div class="note">${L('Current', 'Aktuell')}: ${core.quality}. ${L('"Low" saves battery.', '„Niedrig“ spart Akku.')}</div></div>
     <div class="grp"><div class="lbl">${L('Progress', 'Fortschritt')}: ${state.caught.length}/28 ${L('letters', 'Buchstaben')}, ⭐ ${state.stars}</div>
-      <div class="seg"><button id="pAvatar">🧒 ${L('Change player', 'Spielfigur ändern')}</button><button id="pUnlock">🌉 ${L('Open all islands', 'Alle Inseln öffnen')}</button><button id="pShare">📤 ${L('Share game', 'Spiel teilen')}</button><button id="pReset" class="danger">🗑️ ${L('Start over', 'Neu anfangen')}</button></div>
-      <div class="note">${L('Tip: on iPad use Share › Add to Home Screen. The game then works offline like an app.', 'Tipp: Auf dem iPad über Teilen › Zum Home-Bildschirm hinzufügen. Dann läuft das Spiel offline wie eine App.')}</div></div>
+      <div class="seg"><button id="pAvatar">🧒 ${L('Change player', 'Spielfigur ändern')}</button><button id="pUnlock">🌉 ${L('Open all islands', 'Alle Inseln öffnen')}</button><button id="pShare">📤 ${L('Share game', 'Spiel teilen')}</button><button id="pReset" class="danger">🗑️ ${L('Start over', 'Neu anfangen')}</button></div></div>
+    <div class="grp"><div class="lbl">App</div>
+      <div class="seg">${isStandalone() ? '' : `<button id="pInstall">📲 ${L('Install on this device', 'Auf diesem Gerät installieren')}</button>`}<button id="pUpdate">🔄 ${L('Check for updates', 'Nach Updates suchen')}</button></div>
+      <div class="note">${isStandalone() ? '✅ ' + L('Installed. ', 'Installiert. ') : ''}${L('Updates come automatically from GitHub when the device is online.', 'Updates kommen automatisch von GitHub, sobald das Gerät online ist.')} ${L('Version', 'Version')}: <span id="pVer">…</span></div></div>
     <div class="grp note">Harfimon · 3D: three.js · ${L('Font', 'Schrift')}: Baloo Bhaijaan 2 (SIL Open Font License) · ${L('All characters are original.', 'Alle Figuren sind eigene Entwürfe.')}</div>
     <div style="text-align:center;margin-top:10px"><button class="btn green" id="pClose">✓</button></div>`;
   $('parent').classList.remove('hide');
@@ -562,6 +566,9 @@ function openParent() {
   P.querySelector('#pAvatar').onclick = () => { $('parent').classList.add('hide'); $('hud').classList.add('hide'); pickAvatar(false); };
   P.querySelector('#pUnlock').onclick = () => { state.unlockAll = true; save(); refreshIslands(false); Audio.play('build'); toast('🌉 ✓'); };
   P.querySelector('#pShare').onclick = () => openShare(state);
+  const pi = P.querySelector('#pInstall'); if (pi) pi.onclick = () => { Audio.play('click'); install(); };
+  P.querySelector('#pUpdate').onclick = () => { Audio.play('click'); checkNow(); };
+  currentVersion().then((v) => { const e = P.querySelector('#pVer'); if (e) e.textContent = v; });
   let resetArm = false;
   P.querySelector('#pReset').onclick = (e) => {
     if (!resetArm) { resetArm = true; e.target.textContent = L('Really? Tap again', 'Wirklich? Nochmal tippen'); return; }
@@ -617,7 +624,7 @@ wire($('bBook'), () => openBookUI());
 setupParent();
 // Schaltfläche "Buch" im Buch zurück
 // in eingebetteten Seiten (z. B. Vorschau-Rahmen) kann schon der Zugriff auf serviceWorker scheitern
-try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !params.has('nosw')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Speicher weiter */ }
+try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !params.has('nosw')) setupUpdates(() => mode, () => state.lang); } catch (e) { /* ohne Offline-Speicher weiter */ }
 
 // Testzugang
 window.HM = {

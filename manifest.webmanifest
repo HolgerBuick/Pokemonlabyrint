@@ -2,6 +2,7 @@
   "name": "Harfimon – Letter Islands",
   "short_name": "Harfimon",
   "description": "A 3D adventure for young children to learn the Arabic alphabet.",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
