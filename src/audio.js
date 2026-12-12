@@ -15,7 +15,8 @@ export const Speech = {
     setTimeout(load, 500); setTimeout(load, 2000);
   },
   best(k) {
-    const cands = this.list.filter((v) => (v.lang || '').toLowerCase().replace('_', '-').startsWith(k));
+    // manche Geräte melden ungewöhnliche Sprachkürzel (ar_XA, ara …); Arabisch zusätzlich am Namen erkennen
+    const cands = this.list.filter((v) => { const l = (v.lang || '').toLowerCase().replace('_', '-'); return l.startsWith(k) || (k === 'ar' && /arab|عرب/i.test(v.name || '')); });
     if (!cands.length) return null;
     const score = (v) => {
       let s = 0; const n = (v.name || '').toLowerCase(), l = (v.lang || '').toLowerCase();
@@ -47,7 +48,8 @@ export const Speech = {
     return new Promise((res) => {
       if (!this.on || !text || !('speechSynthesis' in window)) { setTimeout(res, o.silentMs ?? 300); return; }
       const v = this.voices[lang];
-      if (!v && this.list.length && lang === 'ar') { setTimeout(res, 250); return; } // keine arabische Stimme: lieber still
+      // keine arabische Stimme gemeldet: lieber still – außer auf Android, dort kann die Sprach-App Arabisch oft trotzdem
+      if (!v && this.list.length && lang === 'ar' && !/Android/i.test(navigator.userAgent)) { setTimeout(res, 250); return; }
       const u = new SpeechSynthesisUtterance(text);
       u.lang = v ? v.lang : LANGS[lang][0]; if (v) u.voice = v;
       u.rate = (o.rate ?? 1) * this.rate * (lang === 'ar' ? 0.95 : 1.05); u.pitch = o.pitch ?? 1.08; u.volume = 1;

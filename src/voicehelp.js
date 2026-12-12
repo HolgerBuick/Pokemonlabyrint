@@ -13,12 +13,12 @@ function steps(L) {
   if (OS === 'android') return L(
     `<li>Tap the blue button <b>Google Speech Services</b> and install or update it.</li>
      <li>Open the phone's <b>Settings</b> and search for <b>Text-to-speech</b>. (Samsung: General management › Text-to-speech.)</li>
-     <li>Choose <b>Google Speech Services</b> as engine, tap its gear <b>⚙</b> › <b>Install voice data</b> › <b>Arabic</b> and download it.</li>
-     <li>Close the game completely, open it again and tap <b>Check again</b>.</li>`,
+     <li>Under <b>Preferred engine</b> choose <b>Google Speech Services</b> (important!), tap its gear <b>⚙</b> › <b>Install voice data</b> › <b>Arabic</b> and download it.</li>
+     <li>Close the browser completely (swipe it away in the app overview), open the game again and tap <b>Check again</b>.</li>`,
     `<li>Auf den blauen Knopf <b>Sprachdienste von Google</b> tippen und installieren oder aktualisieren.</li>
      <li>Die <b>Einstellungen</b> des Handys öffnen und nach <b>Text-in-Sprache</b> suchen. (Samsung: Allgemeine Verwaltung › Text-zu-Sprache.)</li>
-     <li>Als Modul <b>Sprachdienste von Google</b> wählen, auf das Zahnrad <b>⚙</b> › <b>Sprachdaten installieren</b> › <b>Arabisch</b> tippen und laden.</li>
-     <li>Das Spiel ganz schließen, neu öffnen und <b>Erneut prüfen</b> tippen.</li>`);
+     <li>Unter <b>Bevorzugtes Modul</b> <b>Sprachdienste von Google</b> wählen (wichtig!), dann auf das Zahnrad <b>⚙</b> › <b>Sprachdaten installieren</b> › <b>Arabisch</b> tippen und laden.</li>
+     <li>Den Browser ganz schließen (in der App-Übersicht wegwischen), das Spiel neu öffnen und <b>Erneut prüfen</b> tippen.</li>`);
   if (OS === 'ios') return L(
     `<li>Open <b>Settings</b> › <b>Accessibility</b> › <b>Spoken Content</b> › <b>Voices</b>.</li>
      <li>Choose <b>Arabic</b> and download a voice, e.g. <b>Majed (Enhanced)</b>.</li>
@@ -46,11 +46,13 @@ export function openVoiceHelp(state, o = {}) {
       ${o.first ? `<div class="vIntro">${L('Harfimon speaks every Arabic letter aloud. For this the device needs an <b>Arabic voice</b>.', 'Harfimon spricht jeden arabischen Buchstaben vor. Dafür braucht das Gerät eine <b>arabische Stimme</b>.')}</div>` : ''}
       ${none ? row(false, L('This browser cannot speak. Please use Chrome (Android) or Safari (iPad).', 'Dieser Browser kann nicht sprechen. Bitte Chrome (Android) oder Safari (iPad) nutzen.')) : row(!!ar, ar ? L('Arabic voice: ', 'Arabische Stimme: ') + ar.name : L('No Arabic voice found – the letters stay silent.', 'Keine arabische Stimme gefunden – die Buchstaben bleiben stumm.'))}
       ${none || state.lang === 'ar' ? '' : row(!!hl, hl ? L('Helper voice: ', 'Hilfsstimme: ') + hl.name : L('No voice for the helper language.', 'Keine Stimme für die Hilfssprache.'))}
+      ${!ar && OS === 'android' && !none ? `<div class="vIntro">${L('<b>Arabic is installed in Google voices, but still missing here?</b> The browser only sees the voices of the <b>preferred engine</b>. On many phones (e.g. Samsung) another engine is preferred. Set <b>Google Speech Services</b> as preferred engine (step 3), then close the browser completely and open the game again. Until then the game tries Arabic anyway – press <b>Test voice</b>.', '<b>Arabisch ist in Google installiert, fehlt hier aber trotzdem?</b> Der Browser sieht nur die Stimmen des <b>bevorzugten Moduls</b>. Auf vielen Handys (z. B. Samsung) ist ein anderes Modul eingestellt. <b>Sprachdienste von Google</b> als bevorzugtes Modul wählen (Schritt 3), dann den Browser ganz schließen und das Spiel neu öffnen. Bis dahin versucht das Spiel Arabisch trotzdem – <b>Stimme testen</b> drücken.')}</div>` : ''}
       <div class="vActs">
         <button class="sb" id="vTest">🔊 ${L('Test voice', 'Stimme testen')}</button>
         <button class="sb" id="vAgain">🔄 ${L('Check again', 'Erneut prüfen')}</button>
         ${OS === 'android' ? `<button class="sb blue" id="vStore">⬇️ ${L('Google Speech Services', 'Sprachdienste von Google')}</button>` : ''}
       </div>
+      <details class="vList"><summary>${L('Voices found on this device', 'Gefundene Stimmen auf diesem Gerät')} (${Speech.list.length})</summary>${Speech.list.map((v) => `<div>${(v.name || '').replace(/</g, '&lt;')} · ${(v.lang || '?').replace(/</g, '&lt;')}</div>`).join('') || '–'}</details>
       <div class="shInfo"><b>${ar ? L('Voice sounds bad? Install a better one:', 'Klingt die Stimme schlecht? Bessere installieren:') : L('How to install the Arabic voice:', 'So installierst du die arabische Stimme:')}</b><ol>${steps(L)}</ol>
       <div class="vNote">${L('A web page is not allowed to open the system settings by itself – these steps take about two minutes.', 'Eine Webseite darf die Systemeinstellungen nicht selbst öffnen – die Schritte dauern etwa zwei Minuten.')}</div></div>
       ${o.first ? `<div style="text-align:center;margin-top:10px"><button class="btn green" id="vLater">${L('Play now', 'Jetzt spielen')} ▶</button></div>` : ''}
