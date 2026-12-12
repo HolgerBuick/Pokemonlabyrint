@@ -190,3 +190,6 @@ Auf dem Startbildschirm (📤 unten rechts) und im Eltern-Menü gibt es „Teile
 
 ## Automatische Grafik
 Bei „Auto“ (Standard) schätzt das Spiel die Stufe nach dem Gerät (Handys starten niedriger) und misst dann die Bildrate. Ruckelt es, geht es Stufe für Stufe herunter (Hoch › Mittel › Niedrig › Sehr niedrig) und merkt sich das 7 Tage. Wer im Eltern-Menü wieder „Auto“ antippt, setzt die Messung zurück.
+
+## Hilfe zur arabischen Stimme
+Findet das Gerät beim ersten Start keine arabische Stimme, öffnet sich nach ▶ einmalig eine Hilfe: Status (arabische Stimme, Hilfsstimme), „Stimme testen“, „Erneut prüfen“ und Schritte für Android, iPad/iPhone, Windows und Mac. Auf Android führt ein Knopf zu „Sprachdienste von Google“ im Play Store. Eine Webseite darf die Systemeinstellungen nicht direkt öffnen, daher die Schritte. Jederzeit erreichbar im Eltern-Menü: „Hilfe: arabische Stimme installieren“.
