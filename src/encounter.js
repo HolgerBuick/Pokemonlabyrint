@@ -7,6 +7,7 @@ import { LETTERS, CREATURES, WORDS2, SIMILAR, zoneOf } from './data.js';
 import { $, el, CFG, talk, phrase, praise, bubble, hideBubble, confetti, flash, portrait, wire, tr, crName, toast } from './ui.js';
 import { Speech, Audio, Music } from './audio.js';
 import { M, drawLetter, FONT } from './models.js';
+import { VOCAB, stageWords, picHTML, wordName } from './words.js';
 import { shuffle, pick, wait, nextFrame, clamp, lerp, easeOutBack, easeInOut, easeOut } from './util.js';
 
 export const ABORT = new Error('abort');
@@ -153,9 +154,12 @@ function setHearts(n) { document.querySelectorAll('#encTop .heart').forEach((h, 
 
 export async function runEncounter(G, idx, o = {}) {
   const A = G.arena;
-  E = { aborted: false, idx, G, level: o.level ?? zoneOf(idx), wrong: 0, stars: 0, cancel: null };
+  E = { aborted: false, idx, G, level: o.level ?? zoneOf(idx), wrong: 0, stars: 0, cancel: null, stage: o.stage || 1 };
   const myE = E;
   $('enc').classList.remove('hide'); $('hud').classList.add('hide'); document.body.classList.add('inenc');
+  const second = shuffle(['pop', Speech.has('ar') || !Speech.list.length ? 'listen' : 'pop', 'picture'])[0];
+  const rounds = o.stage >= 2 ? stageRounds(idx, o.stage) : (o.rounds || ['match', second, 'trace']);
+  $('encTop').innerHTML = rounds.map(() => '<div class="heart">❤️</div>').join('');
   setHearts(0); gameRoot(false);
   $('bExit').onclick = () => { Audio.play('click'); abort(); };
   A.setup(zoneOf(idx), idx, G.state.avatar);
@@ -167,7 +171,10 @@ export async function runEncounter(G, idx, o = {}) {
     A.crScale = 1; A.emote('surprise', 1.0); Audio.play('cry', CREATURES[idx].cry); Audio.play('sparkle');
     await wait(900); guard();
     const L = LETTERS[idx], C = CREATURES[idx];
-    if (!o.practice) {
+    if (o.stage >= 2) {
+      showLetterSign(idx);
+      await talk(phrase(o.stage === 2 ? 'wIntro' : 'bIntro', idx), { linger: 1200 }); guard();
+    } else if (!o.practice) {
       A.talking = true;
       const h = phrase('hello', idx);
       await talk({ ar: h.ar, hl: h.hl, arSay: C.word }); guard();
@@ -177,13 +184,15 @@ export async function runEncounter(G, idx, o = {}) {
       A.talking = false;
       await talk(phrase('letsPlay', idx)); guard();
     } else { showLetterSign(idx); await Speech.say(L.name, 'ar'); guard(); }
-    // drei Runden
-    const second = shuffle(['pop', Speech.has('ar') || !Speech.list.length ? 'listen' : 'pop', 'picture'])[0];
-    const rounds = o.rounds || ['match', second, 'trace'];
+    // Runden (Buchstaben: drei, Wörter und Bauen: vier)
     for (let r = 0; r < rounds.length; r++) {
       guard();
-      const kind = rounds[r];
-      if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(idx, kind);
+      const kind = typeof rounds[r] === 'string' ? rounds[r] : rounds[r].k, wd = rounds[r].w;
+      if (kind === 'wPic') await gameWord(idx, 'pic', wd);
+      else if (kind === 'wHear') await gameWord(idx, 'hear', wd);
+      else if (kind === 'wFirst') await gameWord(idx, 'first', wd);
+      else if (kind === 'wBuild') await gameBuild(idx, wd);
+      else if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(idx, kind);
       else if (kind === 'pop') await gamePop(idx);
       else if (kind === 'trace') await gameTrace(idx);
       guard();
@@ -192,6 +201,11 @@ export async function runEncounter(G, idx, o = {}) {
       await wait(900); guard();
     }
     gameRoot(false);
+    if (o.stage >= 2) {
+      const gain = G.levelUp(idx, o.stage);
+      await friendCard(idx, G, { title: `${tr('level')} ${o.stage}!  ${'⭐'.repeat(o.stage)}`, sub: `+${gain} ⭐`, phrase: 'levelUp' });
+      return { done: true, stage: o.stage };
+    }
     if (o.practice) { await talk({ ar: 'أَحْسَنْتَ!', hl: CFG.lang === 'de' ? 'Super geübt!' : 'Great practice!' }); return { done: true }; }
     // Ball werfen
     await catchSequence(idx); guard();
@@ -275,6 +289,106 @@ async function gameChoice(i, mode) {
       }
     };
     btns.forEach((b) => wire(b, on(b), { silent: true }));
+    return () => {};
+  });
+}
+
+// --------- Wort-Spiele (Level 2 und 3) ---------
+// Runden für eine Stufe: Stufe 2 = Bild finden / hören / Anfangsbuchstabe, Stufe 3 = Wörter bauen
+function stageRounds(i, stage) {
+  const ws = stageWords(i, stage, 4), W = (k) => ws[k % ws.length];
+  // das Tier auf der Bühne nicht als Bildrätsel (zu leicht): dort lieber Anfangsbuchstabe
+  const R = (k, w) => ({ k: w.kind === 'c' && (k === 'wPic' || k === 'wHear') ? 'wFirst' : k, w });
+  if (stage === 2) return shuffle(['wPic', 'wHear', 'wFirst', 'wPic']).map((k, r) => R(k, W(r)));
+  return [R('wBuild', W(0)), R('wHear', W(3)), R('wBuild', W(1)), R('wBuild', W(2))];
+}
+// Bilder als Antworten: gleiche Art (Tier, Emoji, Farbe, Zahl), damit das Bild nichts verrät
+function wordOptions(target, n) {
+  let pool = VOCAB.filter((v) => v.w !== target.w && v.kind === target.kind && v.first !== target.first);
+  if (pool.length < n - 1) pool = VOCAB.filter((v) => v.w !== target.w && v.kind === target.kind);
+  return shuffle([target, ...shuffle(pool).slice(0, n - 1)]);
+}
+async function gameWord(i, mode, w) {
+  const g = gameRoot(), n = E.level >= 3 ? 4 : 3;
+  const key = mode === 'pic' ? 'wPic' : mode === 'hear' ? 'wHear' : 'wFirst';
+  const say = () => talk({ ...phrase(key, i, { w: w.w }), arSay: w.w }, { linger: 3000 });
+  const p = mkPrompt(mode === 'pic' ? `<span class="wtxt ar">${w.w}</span><button class="btn round blue spk">🔊</button>`
+    : mode === 'hear' ? `<button class="btn round blue spk tapme" style="width:96px;height:96px;font-size:48px">🔊</button>`
+    : `<span class="wpic">${picHTML(w, portrait)}</span><span class="wtxt ar">${w.w}</span><button class="btn round blue spk">🔊</button>`);
+  wire(p.querySelector('.spk'), () => { Speech.stop(); say(); });
+  const items = mode === 'first' ? shuffle([w.first, ...distractors(w.first, n - 1, E.level)]) : wordOptions(w, n);
+  const box = el('div', 'opts'); g.appendChild(box);
+  const btns = items.map((it) => {
+    const b = el('button', 'opt' + (mode === 'first' ? '' : ' pic'));
+    if (mode === 'first') { b.innerHTML = `<span class="ar">${LETTERS[it].ch}</span>`; b.dataset.k = it; b.dataset.ok = it === w.first ? 1 : 0; }
+    else { b.innerHTML = picHTML(it, portrait); b.dataset.k = VOCAB.indexOf(it); b.dataset.ok = it === w ? 1 : 0; }
+    box.appendChild(b); return b;
+  });
+  say();
+  let wrong = 0;
+  await playable((finish) => {
+    const on = (b) => async () => {
+      if (b.classList.contains('right')) return;
+      if (b.dataset.ok === '1') {
+        b.classList.add('right'); Speech.stop(); Audio.play('correct');
+        const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 50);
+        btns.forEach((o) => o !== b && o.classList.add('gone'));
+        E.G.arena.emote('happy', 1.5);
+        bubble(w.w, wordName(w, CFG.lang), { ms: 2400 }); await Speech.say(w.w, 'ar');
+        await praise();
+        finish();
+      } else {
+        wrong++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Audio.play('wrong');
+        E.G.arena.emote('no', 0.9);
+        Speech.say(mode === 'first' ? LETTERS[+b.dataset.k].name : VOCAB[+b.dataset.k].w, 'ar');
+        if (wrong >= 2) btns.find((o) => o.dataset.ok === '1').classList.add('hint');
+        if (wrong === 1) setTimeout(() => talk(phrase('tryAgain', i)), 900);
+      }
+    };
+    btns.forEach((b) => wire(b, on(b), { silent: true }));
+    return () => {};
+  });
+}
+// Wort bauen: Buchstaben in der richtigen Reihenfolge (von rechts nach links) antippen
+async function gameBuild(i, w) {
+  const g = gameRoot(), want = w.letters;
+  const p = mkPrompt(`<span class="wpic">${picHTML(w, portrait)}</span><button class="btn round blue spk">🔊</button>`);
+  const say = () => talk({ ...phrase('wBuild', i, { w: w.w }), arSay: w.w }, { linger: 3000 });
+  wire(p.querySelector('.spk'), () => { Speech.stop(); say(); });
+  const row = el('div', 'bslots'); g.appendChild(row);
+  const slots = want.map(() => { const s = el('div', 'bslot'); row.appendChild(s); return s; });
+  slots[0].classList.add('cur');
+  const box = el('div', 'opts btiles'); g.appendChild(box);
+  let order = shuffle(want.map((k, t) => t));
+  for (let tries = 0; tries < 8 && order.every((t, q) => want[t] === want[q]); tries++) order = shuffle(order);
+  const tiles = order.map((t) => { const b = el('button', 'opt tile', `<span class="ar">${LETTERS[want[t]].ch}</span>`); b.dataset.k = want[t]; box.appendChild(b); return b; });
+  say();
+  let pos = 0, wrong = 0;
+  await playable((finish) => {
+    tiles.forEach((b) => wire(b, async () => {
+      if (b.classList.contains('used') || pos >= want.length) return;
+      const k = +b.dataset.k;
+      if (k === want[pos]) {
+        b.classList.add('used'); wrong = 0; tiles.forEach((t) => t.classList.remove('hint'));
+        slots[pos].classList.remove('cur'); slots[pos].classList.add('fill'); slots[pos].innerHTML = `<span class="ar">${LETTERS[k].ch}</span>`;
+        Audio.play('pop'); Speech.stop(); Speech.say(LETTERS[k].snd, 'ar', { rate: 0.9 });
+        pos++;
+        if (pos < want.length) slots[pos].classList.add('cur');
+        else {
+          await wait(450);
+          row.classList.add('done'); row.innerHTML = `<span class="bword ar">${w.w}</span>`;
+          Audio.play('correct'); const r = row.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 60);
+          E.G.arena.emote('happy', 1.5);
+          bubble(w.w, wordName(w, CFG.lang), { ms: 2600 }); await Speech.say(w.w, 'ar');
+          await praise(); finish();
+        }
+      } else {
+        wrong++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Audio.play('wrong');
+        Speech.say(LETTERS[k].name, 'ar');
+        if (wrong >= 2) { const h = tiles.find((t) => !t.classList.contains('used') && +t.dataset.k === want[pos]); if (h) h.classList.add('hint'); }
+        if (wrong === 1) setTimeout(() => talk(phrase('tryAgain', i)), 900);
+      }
+    }, { silent: true }));
     return () => {};
   });
 }
@@ -496,13 +610,13 @@ export async function friendCard(idx, G, o = {}) {
   $('cardT').textContent = o.title || tr('newFriend');
   $('cardPic').src = portrait(idx);
   $('cardNm').textContent = C.word;
-  $('cardNm2').textContent = `${C.tr} – ${crName(idx)}`;
+  $('cardNm2').textContent = o.sub || `${C.tr} – ${crName(idx)}`;
   $('cardL').textContent = L.ch;
   $('card').classList.remove('hide');
   Music.play('book');
   Audio.play('fanfare');
   confetti(innerWidth / 2, innerHeight * 0.3, 70, { stars: 0.6 });
-  const sayIt = async () => { Speech.stop(); const t = phrase('newFriend', idx); await talk({ ar: t.ar, hl: `${t.hl} ${C.tr}!`, arSay: C.word }, { top: true }); await Speech.say(L.name, 'ar'); };
+  const sayIt = async () => { Speech.stop(); const t = phrase(o.phrase || 'newFriend', idx); await talk({ ar: t.ar, hl: o.phrase ? t.hl : `${t.hl} ${C.tr}!`, arSay: C.word }, { top: true }); await Speech.say(L.name, 'ar'); };
   $('cardSay').onclick = () => { Audio.play('click'); sayIt(); };
   sayIt();
   await new Promise((res) => { $('cardOk').onclick = () => { Audio.play('click'); res(); }; });

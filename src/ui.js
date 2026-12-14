@@ -24,6 +24,13 @@ const UI = {
   walk: { en: 'Walk with me', de: 'Lauf mit mir', ar: 'تَعَالَ مَعِي' },
   pops: { en: 'Pop!', de: 'Platzen!', ar: '' },
   champ: { en: 'Letter Champion!', de: 'Buchstaben-Champion!', ar: '' },
+  champW: { en: 'Word Champion!', de: 'Wörter-Champion!', ar: '' },
+  champM: { en: 'Word Star!', de: 'Wort-Star!', ar: '' },
+  level: { en: 'Level', de: 'Level', ar: 'مُسْتَوَى' },
+  lv1: { en: 'Letters', de: 'Buchstaben', ar: 'حُرُوف' },
+  lv2: { en: 'Words', de: 'Wörter', ar: 'كَلِمَات' },
+  lv3: { en: 'Build', de: 'Bauen', ar: 'رَكِّبْ' },
+  lvLocked: { en: 'First finish the Words level!', de: 'Schaffe zuerst das Wörter-Level!', ar: '' },
 };
 export function tr(k) { const e = UI[k]; if (!e) return k; return e[CFG.lang] ?? e.en; }
 export function letterTr(i) { return LETTERS[i].tr; }

@@ -19,8 +19,11 @@ import { clamp, lerp, smooth, wait, nextFrame, easeInOut, pick, shuffle } from '
 const SAVE_KEY = 'harfimon_v1';
 const params = new URLSearchParams(location.search);
 const autoLang = /^de/i.test(navigator.language || '') ? 'de' : 'en';
-const state = { v: 1, avatar: -1, caught: [], stars: 0, follower: -1, lang: autoLang, sfx: true, music: true, voice: true, slow: false, quality: 'auto', seenIntro: false, seenBook: false, unlockAll: false };
+const state = { v: 1, avatar: -1, caught: [], stars: 0, follower: -1, lang: autoLang, sfx: true, music: true, voice: true, slow: false, quality: 'auto', seenIntro: false, seenBook: false, unlockAll: false, lvl: [], wChamp: false, mChamp: false };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) Object.assign(state, s); } catch (e) { /* neu */ }
+// Level je Freund: 0 = noch nicht getroffen, 1 = Buchstabe, 2 = Wörter, 3 = Wörter bauen
+function fixLevels() { if (!Array.isArray(state.lvl)) state.lvl = []; for (let i = 0; i < 28; i++) state.lvl[i] = Math.max(state.caught.includes(i) ? 1 : 0, state.lvl[i] | 0); }
+fixLevels();
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* voll */ } }
 function applySettings() {
   CFG.lang = state.lang; Speech.on = state.voice && !params.has('mute'); Speech.rate = state.slow ? 0.68 : 0.82;
@@ -36,8 +39,14 @@ const G = {
   state, save,
   setMode(m) { mode = m; if (m === 'arena') arena.frame(); if (m === 'show') show.frame(); },
   addStars(n) { state.stars += n; save(); updateHud(); },
-  backToWorld() { mode = 'world'; $('hud').classList.remove('hide'); updateHud(true); musicForZone(true); },
-  practice, setFollower,
+  backToWorld() { mode = 'world'; $('hud').classList.remove('hide'); updateHud(true); musicForZone(true); if (!busy) { busy = true; checkChamps().finally(() => { busy = false; }); } },
+  practice, setFollower, stage: stageFromBook,
+  // Stufe geschafft: Level merken, Sterne geben; Rückgabe = Sterne
+  levelUp(i, st) {
+    if (state.lvl[i] >= st) return 0;
+    state.lvl[i] = st; const gain = st === 2 ? 3 : 5; state.stars += gain; save(); updateHud(); refreshSigns();
+    return gain;
+  },
 };
 
 // ---------------- Laden ----------------
@@ -310,7 +319,7 @@ function goToCreature(c) {
   const arrive = () => {
     c.frozen = false;
     player.yaw = Math.atan2(c.pos.x - player.pos.x, c.pos.z - player.pos.z);
-    if (caught) greetFriend(c); else startEncounter(c.i);
+    if (caught) friendMenu(c); else startEncounter(c.i);
   };
   if (islandOf(c.pos) !== islandOf(player.pos) && !c.follow) {
     const route = routeTo(player.pos, c.pos);
@@ -333,6 +342,63 @@ async function greetFriend(c) {
   await Speech.say(C.word, 'ar'); await Speech.say(L.name, 'ar'); await Speech.say(L.snd, 'ar');
 }
 
+// Level-Menü: Tippt man einen Freund an, den man schon kennt
+let lvlResolve = null;
+function levelStars(i) { return Math.max(1, state.lvl[i] | 0); }
+async function friendMenu(c) {
+  if (busy) return; busy = true;
+  const i = c.i, L = LETTERS[i], C = CREATURES[i], lv = levelStars(i); lvlCur = i;
+  player.stop(); hideBubble();
+  c.emote = 'happy'; c.emoteT = 1.6; c.heartT = 1.6;
+  Audio.play('cry', C.cry); Audio.play('heart');
+  $('lvlPic').src = portrait(i); $('lvlNm').textContent = C.word; $('lvlSub').textContent = `${L.ch}  ·  ${C.tr}`;
+  [1, 2, 3].forEach((k) => {
+    const b = $('lv' + k); const lock = k === 3 && lv < 2;
+    b.classList.toggle('lock', lock); b.classList.toggle('done', k === 1 || lv >= k);
+    b.querySelector('.t').textContent = tr('lv' + k);
+    b.querySelector('.st').textContent = lock ? '🔒' : (k === 1 ? '⭐' : lv >= k ? '⭐'.repeat(k) : '☆');
+  });
+  $('lvl').classList.remove('hide');
+  Speech.say(C.word, 'ar'); Speech.say(L.name, 'ar');
+  const pick = await new Promise((res) => { lvlResolve = res; });
+  $('lvl').classList.add('hide'); Speech.stop();
+  if (pick > 0) await playStage(i, pick);
+  busy = false;
+}
+function setupLevelMenu() {
+  [1, 2, 3].forEach((k) => wire($('lv' + k), () => {
+    const i = lvlFor();
+    if (k === 3 && levelStars(i) < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); return; }
+    if (lvlResolve) { const r = lvlResolve; lvlResolve = null; r(k); }
+  }, { silent: true }));
+  wire($('lvlX'), () => { if (lvlResolve) { const r = lvlResolve; lvlResolve = null; r(0); } });
+}
+let lvlCur = 0; const lvlFor = () => lvlCur;
+async function playStage(i, st) {
+  player.stop(); hideBubble(); Speech.stop();
+  await swirl();
+  if (st === 1) await runEncounter(G, i, { practice: true, rounds: shuffle(['match', 'pop', 'picture']).slice(0, 2).concat(['trace']) });
+  else await runEncounter(G, i, { stage: st });
+  await swirl();
+  mode = 'world'; $('hud').classList.remove('hide'); updateHud(true); musicForZone(true);
+  await checkChamps();
+}
+// aus dem Buch: Stufe spielen und zur Detailseite zurück
+async function stageFromBook(i, st) {
+  $('detail').classList.add('hide');
+  await swirl();
+  await runEncounter(G, i, { stage: st });
+  await swirl();
+  $('hud').classList.add('hide');
+  openDetail(G, i);
+}
+// Urkunden: alle 28 Freunde auf Level 2 bzw. 3
+async function checkChamps() {
+  const all = (n) => state.lvl.length >= 28 && state.lvl.every((l) => l >= n);
+  if (all(3) && !state.mChamp) { state.mChamp = true; state.wChamp = true; save(); await wait(700); await champion('master'); }
+  else if (all(2) && !state.wChamp) { state.wChamp = true; save(); await wait(700); await champion('words'); }
+}
+
 // Tipp-Ring auf dem Boden
 const rings = [];
 function ring(p, color = '#ffffff') {
@@ -352,7 +418,7 @@ async function startEncounter(i) {
   const c = crs[i];
   if (res.caught) {
     if (!state.caught.includes(i)) state.caught.push(i);
-    save(); refreshSigns();
+    fixLevels(); save(); refreshSigns();
     setFollower(i);
     c.emote = 'happy'; c.emoteT = 2; c.heartT = 1.6;
     updateHud(true);
@@ -402,7 +468,7 @@ function camMove(a, b, ms, zoom) {
     };
   });
 }
-async function champion() {
+async function champion(kind = 'letters') {
   busy = true;
   await swirl();
   // alle Freunde treffen sich auf dem Festplatz der Blumenwiese
@@ -429,10 +495,10 @@ async function champion() {
   await wait(1800);
   Audio.play('fanfare');
   for (let k = 0; k < 6; k++) setTimeout(() => confetti(0, 0, 60, { rain: true, stars: 0.6 }), k * 1100);
-  await talk(phrase('champion', 0), { top: true });
+  await talk(phrase(CH[kind].phrase, 0), { top: true });
   await wait(5000);
   hideBubble();
-  await champCard();
+  await champCard(kind);
   player.rig.emote = '';
   await swirl();
   crs.forEach((c) => { c.party = null; c.frozen = false; c.emote = ''; c.emoteT = 0; if (!c.follow) { c.pos.copy(c.home); c.pos.y = terrainH(c.home.x, c.home.z); } else { c.pos.set(player.pos.x - 1.2, 0, player.pos.z - 1.2); } });
@@ -440,19 +506,26 @@ async function champion() {
   musicForZone(true);
   busy = false;
 }
+// Urkunden: Buchstaben, Wörter, Wörter bauen
+const CH = {
+  letters: { phrase: 'champion', ar: 'بَطَلُ الحُرُوف', t: 'champ', tro: '🏆' },
+  words: { phrase: 'championW', ar: 'بَطَلُ الكَلِمَات', t: 'champW', tro: '📚' },
+  master: { phrase: 'championM', ar: 'نَجْمُ الكَلِمَات', t: 'champM', tro: '👑' },
+};
 // Urkunde mit allen 28 Freunden
-async function champCard() {
-  $('champT').textContent = state.lang === 'ar' ? '' : tr('champ');
+async function champCard(kind = 'letters') {
+  const K = CH[kind];
+  $('champT').textContent = state.lang === 'ar' ? '' : tr(K.t); $('champAr').textContent = K.ar; $('champTro').textContent = K.tro;
   const g = $('champGrid'); g.innerHTML = '';
   LETTERS.forEach((L, i) => {
-    const b = el('button', '', `<img src="${portrait(i)}" alt=""><span class="ar">${L.ch}</span>`);
+    const b = el('button', '', `<img src="${portrait(i)}" alt=""><span class="ar">${kind === 'letters' ? L.ch : CREATURES[i].word}</span>`);
     wire(b, () => { Speech.stop(); Speech.say(L.name, 'ar'); const c = crs[i]; c.emote = 'dance'; c.emoteT = 1.2; }, { silent: true });
     g.appendChild(b);
   });
   $('champ').classList.remove('hide');
   Audio.play('fanfare');
   confetti(innerWidth / 2, innerHeight * 0.25, 90, { stars: 0.7 });
-  const sayIt = () => { Speech.stop(); talk(phrase('champion', 0), { top: true }); };
+  const sayIt = () => { Speech.stop(); talk(phrase(K.phrase, 0), { top: true }); };
   $('champSay').onclick = () => { Audio.play('click'); sayIt(); };
   await new Promise((res) => { $('champOk').onclick = () => { Audio.play('click'); res(); }; });
   Speech.stop(); hideBubble();
@@ -648,7 +721,7 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden) { Speech.stop(); Music.stop(); } else { Speech.reset(); Audio.ensure(); if (mode !== 'load') musicForZone(true); } });
 wire($('bBook'), () => openBookUI());
-setupParent();
+setupParent(); setupLevelMenu();
 // Schaltfläche "Buch" im Buch zurück
 // in eingebetteten Seiten (z. B. Vorschau-Rahmen) kann schon der Zugriff auf serviceWorker scheitern
 try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !params.has('nosw')) setupUpdates(() => mode, () => state.lang); } catch (e) { /* ohne Offline-Speicher weiter */ }
@@ -657,11 +730,11 @@ try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') &
 window.HM = {
   G, state, crs, get mode() { return mode; }, get busy() { return busy; },
   encounter: (i) => startEncounter(i), tap, player: () => player,
-  faders: FADERS, audio: Audio, speech: Speech,
-  champCard() { return champCard(); },
+  faders: FADERS, audio: Audio, speech: Speech, friendMenu: (i) => friendMenu(crs[i]), stage: (i, st) => playStage(i, st), setLvl(n) { for (let i = 0; i < 28; i++) state.lvl[i] = n; save(); }, checkChamps,
+  champCard(k) { return champCard(k); },
   place(x, z, yaw = 0) { player.stop(); player.place(x, z, yaw); fcam.snap(player.pos); updateHud(true); },
   teleport(z) { const s = ISL[z]; player.place(s.x - 3, s.z + 6, Math.PI); fcam.snap(player.pos); updateHud(true); },
-  catchAll(n = 28) { for (let i = 0; i < n; i++) if (!state.caught.includes(i)) state.caught.push(i); save(); refreshIslands(false); refreshSigns(); updateHud(true); },
+  catchAll(n = 28) { for (let i = 0; i < n; i++) if (!state.caught.includes(i)) state.caught.push(i); fixLevels(); save(); refreshIslands(false); refreshSigns(); updateHud(true); },
   enterWorld, openBook: openBookUI, core: () => core, abort: abortEncounter, enc: () => currentEncounter(),
 };
 boot().catch((e) => { console.error(e); $('load').innerHTML = '<div style="color:#fff;font-size:24px;padding:20px;text-align:center">Sorry – 3D graphics could not start on this device.<br><small>' + (e && e.message) + '</small></div>'; });

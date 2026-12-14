@@ -6,6 +6,7 @@ import { $, el, CFG, tr, crName, portrait, hasPortrait, wire, talk, phrase, bubb
 import { Speech, Audio, Music } from './audio.js';
 import { PAL } from './world.js';
 import { lerp } from './util.js';
+import { wordsOf, picHTML, wordName } from './words.js';
 
 const ZCOL = ['#4cd07d', '#f2b84b', '#ff7a5a', '#3fc3ff', '#d9b13d', '#2f9e4a', '#7a6bff'];
 
@@ -62,7 +63,7 @@ export function openBook(G) {
   LETTERS.forEach((L, i) => {
     const got = caught.includes(i);
     const c = el('button', 'lc' + (got ? '' : ' no'));
-    c.innerHTML = `<div class="bg"></div><img alt=""><span class="L ar">${L.ch}</span><span class="w ar">${got ? CREATURES[i].word : '؟'}</span><span class="zc" style="background:${ZCOL[zoneOf(i)]}"></span>`;
+    c.innerHTML = `<div class="bg"></div><img alt=""><span class="L ar">${L.ch}</span><span class="w ar">${got ? CREATURES[i].word : '؟'}</span><span class="zc" style="background:${ZCOL[zoneOf(i)]}"></span>${got ? `<span class="lv">${'⭐'.repeat(Math.max(1, G.state.lvl[i] | 0))}</span>` : ''}`;
     const img = c.querySelector('img');
     if (hasPortrait(i)) img.src = portrait(i); else imgs.push([i, img]);
     wire(c, () => {
@@ -88,7 +89,7 @@ export function closeBook(G) { $('book').classList.add('hide'); $('detail').clas
 
 // ---------------- Detailseite ----------------
 export function openDetail(G, i) {
-  const L = LETTERS[i], C = CREATURES[i], W2 = WORDS2[i];
+  const L = LETTERS[i], C = CREATURES[i], lv = Math.max(1, G.state.lvl[i] | 0), ws = wordsOf(i).slice(0, 8);
   G.show.show(i); G.setMode('show');
   $('book').classList.add('hide');
   const P = $('detPanel'); P.scrollTop = 0;
@@ -96,24 +97,25 @@ export function openDetail(G, i) {
   const hlFirst = (w) => { const chars = [...w]; let k = 1; while (k < chars.length && /[ً-ْٰ]/.test(chars[k])) k++; return `<span class="hl">${chars.slice(0, k).join('')}</span>${chars.slice(k).join('')}`; };
   const fl = [tr('alone'), tr('start'), tr('middle'), tr('end')];
   P.innerHTML = `
-    <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
+    <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr} · ${'⭐'.repeat(lv)}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
     <h3>🔤 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
     <h3>✏️ ${tr('forms')}</h3><div class="chips">${F.map((f, k) => (!L.c && (k === 1 || k === 2)) ? '' : `<button class="chip ar" data-f="${k}">${f}<small>${fl[k]}</small></button>`).join('')}</div>
-    <h3>💬 ${tr('words')}</h3><div class="chips">
-      <button class="chip word ar" data-w="c"><img src="${portrait(i)}" style="width:62px;height:62px;object-fit:contain"><span>${hlFirst(C.word)}</span></button>
-      <button class="chip word ar" data-w="2"><span class="e">${W2.e}</span><span>${hlFirst(W2.w)}</span></button>
+    <h3>💬 ${tr('words')} <small>${ws.length}</small></h3><div class="chips">
+      ${ws.map((v, k) => `<button class="chip word ar" data-w="${k}"><span class="e">${picHTML(v, portrait)}</span><span>${hlFirst(v.w)}</span></button>`).join('')}
     </div>
-    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>`;
+    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>`;
   wire(P.querySelector('#dSay'), () => { Speech.stop(); Speech.say(L.name, 'ar'); G.show.emote('happy', 1.2); });
   P.querySelectorAll('[data-s]').forEach((b) => wire(b, () => { Speech.stop(); Speech.say(L.sounds[+b.dataset.s], 'ar', { rate: 0.85 }); }, { silent: true }));
   P.querySelectorAll('[data-f]').forEach((b) => wire(b, () => { Speech.stop(); Speech.say(L.name, 'ar'); }, { silent: true }));
   P.querySelectorAll('[data-w]').forEach((b) => wire(b, () => {
-    Speech.stop();
-    if (b.dataset.w === 'c') { Speech.say(C.word, 'ar'); G.show.emote('happy', 1.4); Audio.play('cry', C.cry); bubble(C.word, `${C.tr} – ${crName(i)}`, { ms: 2200 }); }
-    else { Speech.say(W2.w, 'ar'); bubble(W2.w, CFG.lang === 'de' ? W2.de : W2.en, { ms: 2200 }); }
+    Speech.stop(); const v = ws[+b.dataset.w];
+    if (v.c != null) { G.show.emote('happy', 1.4); Audio.play('cry', C.cry); }
+    Speech.say(v.w, 'ar'); bubble(v.w, v.c != null ? `${v.tr} – ${crName(i)}` : wordName(v, CFG.lang), { ms: 2200 });
   }, { silent: true }));
   wire(P.querySelector('#dTrace'), () => G.practice(i, ['trace']));
   wire(P.querySelector('#dPlay'), () => G.practice(i, null));
+  wire(P.querySelector('#dWords'), () => G.stage(i, 2));
+  wire(P.querySelector('#dBuild'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 3); });
   const walk = P.querySelector('#dWalk');
   if (G.state.follower === i) walk.style.opacity = 0.5;
   wire(walk, () => { G.setFollower(i); walk.style.opacity = 0.5; G.show.emote('happy', 1.5); Audio.play('heart'); toast(`🐾 ${C.tr}`); });

@@ -137,6 +137,15 @@ export const PHRASES = {
   champion: { ar: 'مَبْرُوك! أَنْتَ بَطَلُ الحُرُوف!', en: 'Congratulations! You know all 28 letters. You are the Letter Champion!', de: 'Glückwunsch! Du kennst alle 28 Buchstaben. Du bist Buchstaben-Champion!' },
   bookIntro: { ar: 'كِتَابُ الحُرُوف', en: 'Your letter book', de: 'Dein Buchstabenbuch' },
   starts: { ar: '{w}', en: '', de: '' },
+  wIntro: { ar: 'هَيَّا نَلْعَبْ بِالكَلِمَات!', en: "Let's play with words!", de: 'Lass uns mit Wörtern spielen!' },
+  bIntro: { ar: 'هَيَّا نُرَكِّبِ الكَلِمَات!', en: "Let's build words!", de: 'Lass uns Wörter bauen!' },
+  wPic: { ar: 'أَيْنَ صُورَةُ {w}؟', en: 'Which picture fits this word?', de: 'Welches Bild passt zu diesem Wort?' },
+  wHear: { ar: 'اِسْمَعْ: {w}. أَيْنَ الصُّورَة؟', en: 'Listen! Which picture is it?', de: 'Hör zu! Welches Bild ist es?' },
+  wFirst: { ar: 'بِأَيِّ حَرْفٍ تَبْدَأُ {w}؟', en: 'Which letter does this word start with?', de: 'Mit welchem Buchstaben fängt das Wort an?' },
+  wBuild: { ar: 'رَكِّبْ كَلِمَةَ {w} بِالحُرُوف.', en: 'Build the word with the letters!', de: 'Baue das Wort mit den Buchstaben!' },
+  levelUp: { ar: 'مُسْتَوًى جَدِيد! أَحْسَنْتَ!', en: 'Level up! Great job!', de: 'Level geschafft! Super gemacht!' },
+  championW: { ar: 'مَبْرُوك! أَنْتَ بَطَلُ الكَلِمَات!', en: 'Congratulations! You know the words of all your friends. You are the Word Champion!', de: 'Glückwunsch! Du kennst die Wörter aller Freunde. Du bist Wörter-Champion!' },
+  championM: { ar: 'مَبْرُوك! أَنْتَ نَجْمُ الكَلِمَات!', en: 'Wow! You can build words with all your friends. You are the Word Star!', de: 'Wow! Du kannst mit allen Freunden Wörter bauen. Du bist Wort-Star!' },
 };
 export const PRAISE = {
   ar: ['أَحْسَنْتَ!', 'رَائِع!', 'مُمْتَاز!', 'شَاطِر!', 'بَرَافُو!', 'جَمِيل!'],

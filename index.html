@@ -128,6 +128,34 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #traceMeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#4cd07d);border-radius:99px;transition:width .2s}
 /* Fangen */
 #throwHint{position:absolute;left:50%;bottom:calc(30px + var(--safe-b));transform:translateX(-50%);font-size:30px;font-weight:800;padding:6px 26px;border-radius:99px;animation:bob 1.4s ease-in-out infinite}
+/* Wort-Spiele */
+.opt.pic .swatch{display:block;width:62%;height:62%;border-radius:50%;border:4px solid var(--ink);box-shadow:inset -6px -8px 0 rgba(0,0,0,.12)}
+.opt.pic .num{font-size:.85em;font-weight:800}
+#prompt .wtxt{font-size:44px;font-weight:800;line-height:1.1;min-width:60px;text-align:center;white-space:nowrap}
+#prompt .wpic{display:flex;align-items:center;justify-content:center;width:64px;height:64px;font-size:46px;line-height:1}
+#prompt .wpic img{width:100%;height:100%;object-fit:contain}#prompt .wpic .swatch{display:block;width:46px;height:46px;border-radius:50%;border:3px solid var(--ink)}#prompt .wpic .num{font-size:44px;font-weight:800}
+.bslots{position:absolute;left:50%;bottom:calc(min(25vw,170px,25vh) + 52px + var(--safe-b));transform:translateX(-50%);display:flex;gap:10px;direction:rtl;align-items:center;justify-content:center;pointer-events:none!important}
+.bslot{width:min(15vw,78px,15vh);height:min(15vw,78px,15vh);min-width:46px;min-height:46px;border-radius:20px;border:4px dashed rgba(255,255,255,.95);background:rgba(42,32,64,.28);display:flex;align-items:center;justify-content:center;font-size:min(10vw,54px,10vh);font-weight:800;color:var(--ink);line-height:1;padding-bottom:.08em}
+.bslot.cur{animation:hint 1s ease-in-out infinite;border-style:solid}
+.bslot.fill{background:#fff;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);animation:pop .4s}
+.bslots.done{background:#fff;border:5px solid var(--ink);border-radius:26px;padding:4px 26px 10px;box-shadow:0 8px 0 var(--ink);animation:pop .5s}
+.bword{font-size:min(14vw,84px,14vh);font-weight:800;line-height:1.25}
+.opts.btiles .opt{width:min(19vw,120px,21vh);height:min(19vw,120px,21vh);font-size:min(12vw,76px,13vh)}
+.opt.tile.used{visibility:hidden}
+/* Level-Menü */
+#lvl{z-index:55;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(86px + var(--safe-b));pointer-events:none}
+#lvl .c{pointer-events:auto;position:relative;width:min(94vw,560px);padding:12px 16px 14px;text-align:center;background:rgba(255,253,246,.98);animation:cardIn .5s cubic-bezier(.3,1.5,.6,1)}
+#lvl .who{display:flex;align-items:center;gap:12px;justify-content:center;margin:0 44px 8px}
+#lvl .who img{width:84px;height:84px;object-fit:contain}
+#lvl .nm{font-size:40px;font-weight:800;line-height:1.1}#lvl .sub{font-size:20px;font-weight:700;color:#6a5f8a}
+#lvlX{position:absolute;right:8px;top:8px;width:48px;height:48px;min-width:48px;min-height:48px;font-size:22px}
+#lvl .lvls{display:flex;gap:10px;justify-content:center}
+.lvb{flex:1;max-width:170px;min-height:104px;border-radius:24px;border:4px solid var(--ink);background:linear-gradient(#fff,#f2f0ff);box-shadow:0 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-weight:800;line-height:1.1;padding:4px}
+.lvb:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.lvb .ic{font-size:40px}.lvb .t{font-size:20px}.lvb .st{font-size:18px;letter-spacing:1px}
+.lvb.done{background:linear-gradient(#fff6c4,#ffd23f)}.lvb.lock{background:#e3e0ee;color:rgba(42,32,64,.55)}
+.chip.word .e img{width:62px;height:62px;object-fit:contain}.chip .swatch{display:block;width:44px;height:44px;border-radius:50%;border:3px solid var(--ink)}.chip .num{font-size:40px;font-weight:800}
+.lc .lv{position:absolute;left:6px;top:36px;font-size:13px;line-height:1;letter-spacing:-1px}
 /* Karte */
 #card{z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(20,30,70,.45)}
 #card .c{width:min(90vw,520px);padding:18px 22px 22px;text-align:center;position:relative;animation:cardIn .6s cubic-bezier(.3,1.5,.6,1)}
@@ -246,6 +274,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   #detPanel{width:auto;left:calc(10px + var(--safe-l));top:44%;bottom:calc(8px + var(--safe-b))}
 }
 @media (max-height:560px){
+  #lvl{padding-bottom:calc(8px + var(--safe-b));justify-content:flex-start;padding-left:calc(84px + var(--safe-l))}#lvl .c{width:min(70vw,520px);padding:8px 12px 10px}#lvl .who img{width:54px;height:54px}#lvl .nm{font-size:30px}#lvl .sub{font-size:16px}.lvb{min-height:70px}.lvb .ic{font-size:30px}.lvb .t{font-size:17px}
+  .bslots{bottom:calc(min(21vh,120px) + 36px + var(--safe-b))}
+  #prompt .wtxt{font-size:34px}
   #title{padding:calc(10px + var(--safe-t)) 20px calc(14px + var(--safe-b))}
   .logoBox .sub{font-size:16px;border-width:3px;margin-top:2px}
   #pick{gap:12px}#pick h2{font-size:30px}
@@ -294,7 +325,14 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 </div>
 <div id="detail" class="layer hide"><button class="btn round white" id="detBack">✕</button><div id="detPanel" class="panel"></div></div>
 <div id="card" class="layer hide"><div class="c panel"><div class="rays"></div><div class="t" id="cardT">New friend!</div><img class="pic" id="cardPic" alt=""><div class="nm ar" id="cardNm"></div><div class="nm2" id="cardNm2"></div><div class="lt ar" id="cardL"></div><div class="row"><button class="btn round blue" id="cardSay">🔊</button><button class="btn big green" id="cardOk">✓</button></div></div></div>
-<div id="champ" class="layer hide"><div class="c panel"><div class="rays"></div><div class="tro">🏆</div><div class="nm ar">بَطَلُ الحُرُوف</div><div class="nm2" id="champT"></div><div class="g28" id="champGrid"></div><div class="row"><button class="btn round blue" id="champSay">🔊</button><button class="btn big green" id="champOk">✓</button></div></div></div>
+<div id="lvl" class="layer hide"><div class="c panel"><button class="btn round white" id="lvlX">✕</button>
+  <div class="who"><img id="lvlPic" alt=""><div><div class="nm ar" id="lvlNm"></div><div class="sub" id="lvlSub"></div></div></div>
+  <div class="lvls">
+    <button class="lvb" id="lv1"><span class="ic">🔤</span><span class="t"></span><span class="st"></span></button>
+    <button class="lvb" id="lv2"><span class="ic">🖼️</span><span class="t"></span><span class="st"></span></button>
+    <button class="lvb" id="lv3"><span class="ic">🧩</span><span class="t"></span><span class="st"></span></button>
+  </div></div></div>
+<div id="champ" class="layer hide"><div class="c panel"><div class="rays"></div><div class="tro" id="champTro">🏆</div><div class="nm ar" id="champAr">بَطَلُ الحُرُوف</div><div class="nm2" id="champT"></div><div class="g28" id="champGrid"></div><div class="row"><button class="btn round blue" id="champSay">🔊</button><button class="btn big green" id="champOk">✓</button></div></div></div>
 <div id="share" class="layer hide"><div class="c panel" id="shareC"></div></div>
 <div id="parent" class="layer hide"><div class="c panel" id="parentC"></div></div>
 <div id="bubble" class="panel"><span class="ar" id="bubAr"></span><span class="hl" id="bubHl"></span></div>
