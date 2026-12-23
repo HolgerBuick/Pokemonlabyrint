@@ -20,9 +20,21 @@ export function makeCritters(scene, count = 10) {
     root.add(g);
     list.push({ g, r, l, glow, a: Math.random() * 6.28, rad: 2 + Math.random() * 7, sp: 0.25 + Math.random() * 0.35, h: 0.7 + Math.random() * 1.4, ph: Math.random() * 9, x: 0, z: 0, init: false });
   }
+  // Glitzerspur hinter der Spielfigur
+  const TR = 22, tp = new Float32Array(TR * 3), life = new Float32Array(TR).fill(0), tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(tp, 3));
+  const trail = new THREE.Points(tg, new THREE.PointsMaterial({ size: 0.35, map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#fff2a8', fog: false }));
+  trail.frustumCulled = false; scene.add(trail);
+  let ti = 0, tAcc = 0;
   let t = 0;
   return {
     root,
+    spark(dt, p, moving) {
+      tAcc += dt;
+      if (moving && tAcc > 0.07) { tAcc = 0; ti = (ti + 1) % TR; tp[ti * 3] = p.x + (Math.random() - 0.5) * 0.5; tp[ti * 3 + 1] = p.y + 0.1 + Math.random() * 0.3; tp[ti * 3 + 2] = p.z + (Math.random() - 0.5) * 0.5; life[ti] = 1; }
+      for (let k = 0; k < TR; k++) { if (life[k] > 0) { life[k] -= dt * 1.1; tp[k * 3 + 1] += dt * 0.5; if (life[k] <= 0) tp[k * 3 + 1] = -999; } else tp[k * 3 + 1] = -999; }
+      tg.attributes.position.needsUpdate = true;
+    },
     update(dt, focus, night) {
       t += dt; const day = night < 0.5;
       for (const c of list) {

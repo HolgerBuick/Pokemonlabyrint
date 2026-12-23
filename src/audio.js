@@ -210,9 +210,9 @@ const SFX = {
 
 // ---------------- Musik (erzeugt, Endlosschleife) ----------------
 const THEMES = {
-  day: { bpm: 100, root: 60, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], drums: 'soft', pad: 0.03, lead: 'pluck' },
-  dusk: { bpm: 88, root: 57, scale: [0, 2, 3, 7, 8], chords: [[0, 3, 7], [8, 12, 15], [5, 8, 12], [7, 11, 14]], drums: 'soft', pad: 0.04, lead: 'pluck' },
-  night: { bpm: 72, root: 62, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], drums: 'none', pad: 0.05, lead: 'bell' },
+  day: { arp: 0.035, bpm: 100, root: 60, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7], [9, 12, 16], [5, 9, 12], [7, 11, 14]], drums: 'soft', pad: 0.03, lead: 'pluck' },
+  dusk: { arp: 0.035, bpm: 88, root: 57, scale: [0, 2, 3, 7, 8], chords: [[0, 3, 7], [8, 12, 15], [5, 8, 12], [7, 11, 14]], drums: 'soft', pad: 0.04, lead: 'pluck' },
+  night: { arp: 0.035, bpm: 72, root: 62, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7], [5, 9, 12], [9, 12, 16], [7, 11, 14]], drums: 'none', pad: 0.05, lead: 'bell' },
   battle: { bpm: 122, root: 62, scale: [0, 1, 4, 5, 7, 8, 10], chords: [[0, 4, 7], [0, 4, 7], [5, 8, 12], [7, 10, 13]], drums: 'maqsum', pad: 0.025, lead: 'pluck' },
   book: { bpm: 84, root: 65, scale: [0, 2, 4, 7, 9], chords: [[0, 4, 7], [5, 9, 12], [2, 5, 9], [7, 11, 14]], drums: 'none', pad: 0.04, lead: 'bell' },
 };
@@ -245,6 +245,8 @@ export const Music = {
       if (T.lead === 'bell') bell(f, t, 0.07, sd * 3, musBus);
       else { osc('sine', f, t, sd * 1.6, 0.11, { bus: musBus }); osc('triangle', f * 2, t, sd * 0.5, 0.035, { bus: musBus }); }
     }
+    // Spieluhr-Arpeggio: weiche Akkordtöne auf den Achteln
+    if (T.arp && (pos % 2 === 1 || pos === 0)) { const n = ch[(pos >> 1) % ch.length]; bell(N(r + 12 + n), t, T.arp, sd * 2.2, musBus); }
     // Trommeln
     if (T.drums === 'maqsum') {
       const pat = ['D', 'T', '', 'T', 'D', '', 'T', ''][pos];
