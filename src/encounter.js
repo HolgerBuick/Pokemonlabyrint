@@ -82,7 +82,7 @@ export class Arena {
     const w = this.core.size.w, h = this.core.size.h, portrait = w < h;
     const cam = this.camera; cam.aspect = w / h; cam.fov = portrait ? 52 : 40;
     const ch = this.cr ? this.cr.h || 1.2 : 1.2;
-    const d = portrait ? 1.3 : 0.9;
+    const d = portrait ? 0.92 : 0.86;
     this.camBase = new THREE.Vector3(1.3 * d, (1.25 + ch * 0.55) * d, (3.5 + ch * 1.25) * d);
     cam.position.copy(this.camBase);
     this.camLook = new THREE.Vector3(0, 0.3 + ch * 0.5, 0);
