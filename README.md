@@ -197,6 +197,9 @@ Findet das Gerät beim ersten Start keine arabische Stimme, öffnet sich nach �
 ## Ton fällt mitten im Spiel aus (Selbstheilung)
 Auf Android kann der Ton (Musik, Geräusche, Sprache) mitten im Spiel stumm werden. Gegenmittel: Ein Wächter prüft alle 1,5 s, ob der Audio-Kontext läuft und die Zeit weiterläuft; sonst wird er fortgesetzt und nach ca. 4 s neu aufgebaut. Der Sprachmotor bekommt nach einem `cancel()` 0,2 s Pause, und hängt er (kein Start nach 1,4 s), wird er zurückgesetzt und der Satz einmal neu gesprochen. Beim Zurückkehren in die App wird alles zurückgesetzt. Von Hand: Eltern-Menü › „Ton reparieren“.
 
+## Leben in der Welt
+Schmetterlinge am Tag, Glühwürmchen in der Nacht (`src/critters.js`), leises Vogelzwitschern und Grillen (`chirp`, `crickets` in `audio.js`).
+
 ## Level und Wörter
 Jeder der 28 Freunde hat **3 Level**: 🔤 Buchstaben (Fangen, wie bisher), 🖼️ Wörter (Bild zum Wort finden, Wort hören, Anfangsbuchstabe) und 🧩 Bauen (Wort aus Buchstaben legen; erst nach Level 2). Tippt man einen bekannten Freund an oder öffnet man ihn im Buchstabenbuch, erscheint das Level-Menü. Level 2 gibt +3 ⭐, Level 3 +5 ⭐. Der Wortschatz (`src/words.js`) hat 151 Wörter (Tiere, Familie, Körper, Farben, Zahlen 1–10, Natur, Dinge, Essen), jeder Buchstabe mindestens 2, 88 davon baubar. Sind alle 28 Freunde auf Level 2, gibt es die Urkunde „Wörter-Champion“ 📚, auf Level 3 „Wort-Star“ 👑.
 Dazu gibt es ein 🃏 Wörter-Memory (4 Paare, beliebig oft spielbar, +3 ⭐ pro Runde; ab Level 2).

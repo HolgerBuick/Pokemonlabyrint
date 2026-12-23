@@ -175,6 +175,9 @@ function noise(t, dur, vol, o = {}) {
 const bell = (f, t, vol = 0.18, dur = 0.6, bus) => { osc('sine', f, t, dur, vol, { bus }); osc('sine', f * 2.01, t, dur * 0.5, vol * 0.35, { bus }); osc('triangle', f * 3.98, t, dur * 0.2, vol * 0.12, { bus }); };
 const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
 const SFX = {
+  // Umgebung: Vogelzwitschern am Tag, Grillen in der Nacht (leise)
+  chirp: (t) => { const f = 2400 + Math.random() * 900, n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) { osc('sine', f + i * 120, t + i * 0.11, 0.08, 0.07, { to: f * 1.35, slide: 0.06 }); osc('sine', f * 1.5 + i * 90, t + i * 0.11 + 0.04, 0.05, 0.03, { to: f * 1.9, slide: 0.04 }); } },
+  crickets: (t) => { const f = 4300 + Math.random() * 400; for (let i = 0; i < 6; i++) osc('square', f, t + i * 0.07, 0.035, 0.018); },
   tap: (t) => { osc('sine', 880, t, 0.06, 0.12, { to: 1320, slide: 0.05 }); },
   pop: (t) => { osc('sine', 500 + Math.random() * 200, t, 0.12, 0.35, { to: 1400, slide: 0.08 }); noise(t, 0.05, 0.15, { f: 3000, q: 0.8 }); },
   correct: (t) => { [72, 76, 79, 84].forEach((m, i) => bell(N(m), t + i * 0.075, 0.2, 0.5)); },

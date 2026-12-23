@@ -7,6 +7,7 @@ import { buildAvatar, Walker, islandOf, routeTo } from './player.js';
 import { Arena, runEncounter, abort as abortEncounter, currentEncounter } from './encounter.js';
 import { Showcase, openBook, closeBook, openDetail } from './book.js';
 import { Speech, Audio, Music } from './audio.js';
+import { makeCritters } from './critters.js';
 import { openShare } from './share.js';
 import { openVoiceHelp, arabicMissing, isAndroid } from './voicehelp.js';
 import { setupUpdates, install, canInstall, refreshInstallBtn, checkNow, currentVersion, isStandalone } from './app.js';
@@ -64,6 +65,7 @@ async function boot() {
   world = buildWorld(core.scene);
   stars = makeStars(); core.scene.add(stars);
   core.setTime(0, world.sky, stars);
+  critters = makeCritters(core.scene, 9);
   prog(0.5); await nextFrame();
   refreshIslands(false);
   // Figuren
@@ -683,6 +685,7 @@ function openParent() {
 }
 
 // ---------------- Hauptschleife ----------------
+let critters = null, ambT = 4, nightK = 0;
 let last = performance.now(), porT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -701,7 +704,10 @@ function loop(now) {
     world.update(dt, T, f);
     stars.position.copy(core.camera.position);
     const nx = f.x;
-    core.setTime(smooth(262, 312, nx) * 0.45 + smooth(336, 362, nx) * 0.55);
+    nightK = smooth(262, 312, nx) * 0.45 + smooth(336, 362, nx) * 0.55;
+    core.setTime(nightK);
+    if (critters) critters.update(dt, f, nightK);
+    if (mode === 'world' && !busy && (ambT -= dt) < 0) { ambT = 5 + Math.random() * 7; Audio.play(nightK > 0.5 ? 'crickets' : 'chirp'); }
     core.follow(f);
     OCC.on.value = mode === 'world' ? 1 : 0; OCC.cam.value.copy(core.camera.position); OCC.tgt.value.copy(player.pos).y += 0.8;
     if (mode === 'world') updateFade(core.camera.position, OCC.tgt.value, dt, islandOf(player.pos));

@@ -64,7 +64,7 @@ export class Arena {
     if (this.decor) s.remove(this.decor);
     this.decor = arenaDecor(zone); s.add(this.decor);
     const P = PAL[zone];
-    this.platTop.material.color.set(P.g1).offsetHSL(0, 0, 0.06);
+    this.platTop.material.color.set(P.g1).offsetHSL(0, 0.08, -0.02);
     this.skyMat.uniforms.top.value.set(SKY[zone][0]); this.skyMat.uniforms.bot.value.set(SKY[zone][1]); this.skyMat.uniforms.uStars.value = zone === 6 ? 1 : 0;
     const night = zone === 6;
     this.hemi.intensity = night ? 0.9 : 1.2; this.sun.intensity = night ? 1.2 : 2.4; this.sun.color.set(night ? '#b9c3ff' : zone === 5 ? '#ffd2a0' : '#fff1d8');
@@ -82,7 +82,7 @@ export class Arena {
     const w = this.core.size.w, h = this.core.size.h, portrait = w < h;
     const cam = this.camera; cam.aspect = w / h; cam.fov = portrait ? 52 : 40;
     const ch = this.cr ? this.cr.h || 1.2 : 1.2;
-    const d = portrait ? 1.35 : 1;
+    const d = portrait ? 1.3 : 0.9;
     this.camBase = new THREE.Vector3(1.3 * d, (1.25 + ch * 0.55) * d, (3.5 + ch * 1.25) * d);
     cam.position.copy(this.camBase);
     this.camLook = new THREE.Vector3(0, 0.3 + ch * 0.5, 0);
