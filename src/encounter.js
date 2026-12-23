@@ -158,7 +158,7 @@ export async function runEncounter(G, idx, o = {}) {
   const myE = E;
   $('enc').classList.remove('hide'); $('hud').classList.add('hide'); document.body.classList.add('inenc');
   const second = shuffle(['pop', Speech.has('ar') || !Speech.list.length ? 'listen' : 'pop', 'picture'])[0];
-  const rounds = o.stage >= 2 ? stageRounds(idx, o.stage) : (o.rounds || ['match', second, 'trace']);
+  const rounds = o.stage === 4 ? [{ k: 'wMemory' }] : o.stage >= 2 ? stageRounds(idx, o.stage) : (o.rounds || ['match', second, 'trace']);
   $('encTop').innerHTML = rounds.map(() => '<div class="heart">❤️</div>').join('');
   setHearts(0); gameRoot(false);
   $('bExit').onclick = () => { Audio.play('click'); abort(); };
@@ -173,7 +173,7 @@ export async function runEncounter(G, idx, o = {}) {
     const L = LETTERS[idx], C = CREATURES[idx];
     if (o.stage >= 2) {
       showLetterSign(idx);
-      await talk(phrase(o.stage === 2 ? 'wIntro' : 'bIntro', idx), { linger: 1200 }); guard();
+      await talk(phrase(o.stage === 2 ? 'wIntro' : o.stage === 4 ? 'mIntro' : 'bIntro', idx), { linger: 1200 }); guard();
     } else if (!o.practice) {
       A.talking = true;
       const h = phrase('hello', idx);
@@ -192,6 +192,7 @@ export async function runEncounter(G, idx, o = {}) {
       else if (kind === 'wHear') await gameWord(idx, 'hear', wd);
       else if (kind === 'wFirst') await gameWord(idx, 'first', wd);
       else if (kind === 'wBuild') await gameBuild(idx, wd);
+      else if (kind === 'wMemory') await gameMemory(idx);
       else if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(idx, kind);
       else if (kind === 'pop') await gamePop(idx);
       else if (kind === 'trace') await gameTrace(idx);
@@ -201,6 +202,11 @@ export async function runEncounter(G, idx, o = {}) {
       await wait(900); guard();
     }
     gameRoot(false);
+    if (o.stage === 4) {
+      G.addStars(2);
+      await friendCard(idx, G, { title: `${tr('lv4')}!  🃏`, sub: '+3 ⭐', phrase: 'levelUp' });
+      return { done: true, stage: 4 };
+    }
     if (o.stage >= 2) {
       const gain = G.levelUp(idx, o.stage);
       await friendCard(idx, G, { title: `${tr('level')} ${o.stage}!  ${'⭐'.repeat(o.stage)}`, sub: `+${gain} ⭐`, phrase: 'levelUp' });
@@ -346,6 +352,34 @@ async function gameWord(i, mode, w) {
       }
     };
     btns.forEach((b) => wire(b, on(b), { silent: true }));
+    return () => {};
+  });
+}
+// Memory: Wort-Karten und Bild-Karten aufdecken und zusammenfinden
+async function gameMemory(i) {
+  const g = gameRoot(), ws = stageWords(i, 2, 4).slice(0, 4);
+  const p = mkPrompt(`<span class="wtxt">🃏 ${tr('lv4')}</span>`);
+  const cards = shuffle(ws.flatMap((w) => [{ w, t: 'w' }, { w, t: 'p' }]));
+  const box = el('div', 'mem'); g.appendChild(box);
+  const btns = cards.map((c) => { const b = el('button', 'mcard', '❓'); box.appendChild(b); return b; });
+  let first = -1, lock = false, left = ws.length;
+  const show = (k) => { const c = cards[k]; btns[k].classList.add('up'); btns[k].innerHTML = c.t === 'w' ? `<span class="ar">${c.w.w}</span>` : picHTML(c.w, portrait); };
+  const hide = (k) => { btns[k].classList.remove('up'); btns[k].innerHTML = '❓'; };
+  await playable((finish) => {
+    btns.forEach((b, k) => wire(b, async () => {
+      if (lock || b.classList.contains('up')) return;
+      show(k); Speech.say(cards[k].w.w, 'ar');
+      if (first < 0) { first = k; return; }
+      const a = first; first = -1;
+      if (cards[a].w === cards[k].w) {
+        btns[a].classList.add('ok'); btns[k].classList.add('ok'); Audio.play('correct');
+        const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 40);
+        E.G.arena.emote('happy', 1.2);
+        if (--left === 0) { await wait(700); await praise(); finish(); }
+      } else {
+        lock = true; Audio.play('wrong'); await wait(1100); hide(a); hide(k); lock = false;
+      }
+    }, { silent: true }));
     return () => {};
   });
 }

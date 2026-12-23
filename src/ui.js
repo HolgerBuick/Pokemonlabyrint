@@ -30,6 +30,7 @@ const UI = {
   lv1: { en: 'Letters', de: 'Buchstaben', ar: 'حُرُوف' },
   lv2: { en: 'Words', de: 'Wörter', ar: 'كَلِمَات' },
   lv3: { en: 'Build', de: 'Bauen', ar: 'رَكِّبْ' },
+  lv4: { en: 'Memory', de: 'Memory', ar: 'ذَاكِرَة' },
   lvLocked: { en: 'First finish the Words level!', de: 'Schaffe zuerst das Wörter-Level!', ar: '' },
 };
 export function tr(k) { const e = UI[k]; if (!e) return k; return e[CFG.lang] ?? e.en; }

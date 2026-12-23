@@ -138,6 +138,7 @@ export const PHRASES = {
   bookIntro: { ar: 'كِتَابُ الحُرُوف', en: 'Your letter book', de: 'Dein Buchstabenbuch' },
   starts: { ar: '{w}', en: '', de: '' },
   wIntro: { ar: 'هَيَّا نَلْعَبْ بِالكَلِمَات!', en: "Let's play with words!", de: 'Lass uns mit Wörtern spielen!' },
+  mIntro: { ar: 'هَيَّا نَلْعَبْ لُعْبَةَ الذَّاكِرَة!', en: "Let's play memory!", de: 'Lass uns Memory spielen!' },
   bIntro: { ar: 'هَيَّا نُرَكِّبِ الكَلِمَات!', en: "Let's build words!", de: 'Lass uns Wörter bauen!' },
   wPic: { ar: 'أَيْنَ صُورَةُ {w}؟', en: 'Which picture fits this word?', de: 'Welches Bild passt zu diesem Wort?' },
   wHear: { ar: 'اِسْمَعْ: {w}. أَيْنَ الصُّورَة؟', en: 'Listen! Which picture is it?', de: 'Hör zu! Welches Bild ist es?' },

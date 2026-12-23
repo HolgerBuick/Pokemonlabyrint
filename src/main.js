@@ -352,11 +352,11 @@ async function friendMenu(c) {
   c.emote = 'happy'; c.emoteT = 1.6; c.heartT = 1.6;
   Audio.play('cry', C.cry); Audio.play('heart');
   $('lvlPic').src = portrait(i); $('lvlNm').textContent = C.word; $('lvlSub').textContent = `${L.ch}  ·  ${C.tr}`;
-  [1, 2, 3].forEach((k) => {
-    const b = $('lv' + k); const lock = k === 3 && lv < 2;
-    b.classList.toggle('lock', lock); b.classList.toggle('done', k === 1 || lv >= k);
+  [1, 2, 3, 4].forEach((k) => {
+    const b = $('lv' + k); const lock = (k === 3 || k === 4) && lv < 2;
+    b.classList.toggle('lock', lock); b.classList.toggle('done', k === 1 || (k < 4 && lv >= k));
     b.querySelector('.t').textContent = tr('lv' + k);
-    b.querySelector('.st').textContent = lock ? '🔒' : (k === 1 ? '⭐' : lv >= k ? '⭐'.repeat(k) : '☆');
+    b.querySelector('.st').textContent = lock ? '🔒' : (k === 1 ? '⭐' : k === 4 ? '♾️' : lv >= k ? '⭐'.repeat(k) : '☆');
   });
   $('lvl').classList.remove('hide');
   Speech.say(C.word, 'ar'); Speech.say(L.name, 'ar');
@@ -366,9 +366,9 @@ async function friendMenu(c) {
   busy = false;
 }
 function setupLevelMenu() {
-  [1, 2, 3].forEach((k) => wire($('lv' + k), () => {
+  [1, 2, 3, 4].forEach((k) => wire($('lv' + k), () => {
     const i = lvlFor();
-    if (k === 3 && levelStars(i) < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); return; }
+    if (k >= 3 && levelStars(i) < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); return; }
     if (lvlResolve) { const r = lvlResolve; lvlResolve = null; r(k); }
   }, { silent: true }));
   wire($('lvlX'), () => { if (lvlResolve) { const r = lvlResolve; lvlResolve = null; r(0); } });

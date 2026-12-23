@@ -199,4 +199,5 @@ Auf Android kann der Ton (Musik, Geräusche, Sprache) mitten im Spiel stumm werd
 
 ## Level und Wörter
 Jeder der 28 Freunde hat **3 Level**: 🔤 Buchstaben (Fangen, wie bisher), 🖼️ Wörter (Bild zum Wort finden, Wort hören, Anfangsbuchstabe) und 🧩 Bauen (Wort aus Buchstaben legen; erst nach Level 2). Tippt man einen bekannten Freund an oder öffnet man ihn im Buchstabenbuch, erscheint das Level-Menü. Level 2 gibt +3 ⭐, Level 3 +5 ⭐. Der Wortschatz (`src/words.js`) hat 151 Wörter (Tiere, Familie, Körper, Farben, Zahlen 1–10, Natur, Dinge, Essen), jeder Buchstabe mindestens 2, 88 davon baubar. Sind alle 28 Freunde auf Level 2, gibt es die Urkunde „Wörter-Champion“ 📚, auf Level 3 „Wort-Star“ 👑.
+Dazu gibt es ein 🃏 Wörter-Memory (4 Paare, beliebig oft spielbar, +3 ⭐ pro Runde; ab Level 2).
 Nicht geprüft: Aussprache und Vokalzeichen der neuen arabischen Wörter durch einen Muttersprachler, echtes Android-Handy.
