@@ -234,6 +234,28 @@ function updateCreatures(dt, active) {
   }
 }
 
+// Hilfs-Pfeil: nach einer Weile ohne Bewegung zeigt ein Pfeil zum nächsten unbekannten Freund
+function updateGuide() {
+  const g = $('guide');
+  if (busy || mode !== 'world' || idleT < 9) { if (!g.classList.contains('hide')) g.classList.add('hide'); return; }
+  let best = null, bd = 1e9;
+  for (const c of crs) {
+    if (state.caught.includes(c.i) || !ISL[islandOf(c.pos)].open) continue;
+    const d = Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z);
+    if (d < bd) { bd = d; best = c; }
+  }
+  if (!best) { g.classList.add('hide'); return; }
+  const w = core.size.w, h = core.size.h, s = screenOf(best.sp.position);
+  let x = s.x, y = s.y - 78, rot = 90; // Pfeil über dem Freund, zeigt nach unten
+  const inside = s.z < 1 && s.x > 40 && s.x < w - 40 && s.y > 110 && s.y < h - 40;
+  if (!inside) {
+    let dx = s.x - w / 2, dy = s.y - h / 2; if (s.z > 1) { dx = -dx; dy = -dy; }
+    const k = Math.min((w / 2 - 50) / Math.abs(dx || 1e-3), (h / 2 - 80) / Math.abs(dy || 1e-3));
+    x = w / 2 + dx * k; y = h / 2 + dy * k; rot = Math.atan2(dy, dx) * 180 / Math.PI;
+  }
+  g.style.transform = `translate(${x}px,${y}px)`; $('guideA').style.rotate = rot + 'deg';
+  g.classList.remove('hide');
+}
 // ---------------- Eingabe ----------------
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function groundPoint(cx, cy) {
@@ -272,7 +294,7 @@ function onDown(e) {
   Audio.ensure(); Speech.unlock();
   if (mode !== 'world' || busy) return;
   pdown = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, hold: false };
-  idleT = 0;
+  idleT = 0; $('guide').classList.add('hide');
 }
 function onMove(e) {
   if (!pdown || pdown.id !== e.pointerId || mode !== 'world' || busy) return;
@@ -696,7 +718,8 @@ function loop(now) {
       if (!busy) { fcam.update(player.pos, dt); }
       else fcam.update(player.pos, dt);
       updateHud(false); musicForZone(false);
-      idleT += dt;
+      idleT += dt; if (player.moving) idleT = Math.min(idleT, 0);
+      updateGuide();
     } else titleCam(dt);
     updateCreatures(dt, mode === 'world');
     updateRings(dt);
@@ -735,6 +758,7 @@ try { if ('serviceWorker' in navigator && location.protocol.startsWith('http') &
 
 // Testzugang
 window.HM = {
+  homes: () => crs.map((c) => ({ i: c.i, x: c.pos.x, z: c.pos.z, hx: c.home.x, hz: c.home.z, h: terrainH(c.home.x, c.home.z), col: inCollider(c.home.x, c.home.z, 0.5), walk: walkable(c.home.x, c.home.z) })),
   G, state, crs, get mode() { return mode; }, get busy() { return busy; },
   encounter: (i) => startEncounter(i), tap, player: () => player,
   faders: FADERS, audio: Audio, speech: Speech, friendMenu: (i) => friendMenu(crs[i]), stage: (i, st) => playStage(i, st), setLvl(n) { for (let i = 0; i < 28; i++) state.lvl[i] = n; save(); }, checkChamps,

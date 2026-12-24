@@ -64,6 +64,9 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 #pick .card img{width:120%;margin-bottom:-4%}
 #pick .card:active{transform:scale(.95)}
 /* Anzeige */
+#guide{position:fixed;left:0;top:0;z-index:19;pointer-events:none;width:64px;height:64px;margin:-32px 0 0 -32px}#guide.hide{display:none}
+#guideA{display:block;width:64px;height:64px;line-height:64px;text-align:center;font-size:44px;color:#fff;background:radial-gradient(circle,#ff8ac6,#ff4fa3);border:4px solid var(--ink);border-radius:50%;box-shadow:0 4px 0 var(--ink);animation:gbob .7s ease-in-out infinite alternate}
+@keyframes gbob{to{transform:scale(1.18)}}
 #hud{z-index:20;pointer-events:none}
 #hud>*{pointer-events:auto;position:absolute}
 #bBook{left:calc(16px + var(--safe-l));top:calc(14px + var(--safe-t));width:84px;height:84px;border-radius:26px;font-size:46px}
@@ -314,6 +317,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
   <div class="row"><button class="btn big green tapme" id="bPlay">▶</button><button class="btn round blue" id="bShare" aria-label="Share">📤</button><button class="btn green hide" id="bInstall">📲 <span>Install</span></button></div>
 </div>
 <div id="pick" class="layer hide"><h2 id="pickT">Who are you?</h2><div class="cards" id="pickCards"></div></div>
+<div id="guide" class="hide"><span id="guideA">➤</span></div>
 <div id="hud" class="layer hide">
   <button class="btn white" id="bBook">📖<span class="n" id="bookN">0</span></button>
   <div id="zoneBar"><div class="zn" id="zoneName"></div><div id="slots"></div></div>
