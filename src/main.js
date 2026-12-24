@@ -706,7 +706,8 @@ function loop(now) {
     const nx = f.x;
     nightK = smooth(262, 312, nx) * 0.45 + smooth(336, 362, nx) * 0.55;
     core.setTime(nightK);
-    if (critters) { critters.update(dt, f, nightK); critters.spark(dt, player.pos, mode === 'world' && player.moving); }
+    if (critters) critters.root.visible = core.quality !== 'tiny';
+    if (critters && core.quality !== 'tiny') { critters.update(dt, f, nightK); critters.spark(dt, player.pos, mode === 'world' && player.moving); }
     if (mode === 'world' && !busy && (ambT -= dt) < 0) { ambT = 5 + Math.random() * 7; Audio.play(nightK > 0.5 ? 'crickets' : 'chirp'); }
     core.follow(f);
     OCC.on.value = mode === 'world' ? 1 : 0; OCC.cam.value.copy(core.camera.position); OCC.tgt.value.copy(player.pos).y += 0.8;
