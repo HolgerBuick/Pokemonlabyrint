@@ -20,14 +20,14 @@ import { clamp, lerp, smooth, wait, nextFrame, easeInOut, pick, shuffle } from '
 const SAVE_KEY = 'harfimon_v1';
 const params = new URLSearchParams(location.search);
 const autoLang = /^de/i.test(navigator.language || '') ? 'de' : 'en';
-const state = { v: 1, avatar: -1, caught: [], stars: 0, follower: -1, lang: autoLang, sfx: true, music: true, voice: true, slow: false, quality: 'auto', seenIntro: false, seenBook: false, unlockAll: false, lvl: [], wChamp: false, mChamp: false };
+const state = { v: 1, avatar: -1, caught: [], stars: 0, follower: -1, lang: autoLang, sfx: true, music: true, voice: true, slow: false, helper: false, quality: 'auto', seenIntro: false, seenBook: false, unlockAll: false, lvl: [], wChamp: false, mChamp: false };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) Object.assign(state, s); } catch (e) { /* neu */ }
 // Level je Freund: 0 = noch nicht getroffen, 1 = Buchstabe, 2 = Wörter, 3 = Wörter bauen
 function fixLevels() { if (!Array.isArray(state.lvl)) state.lvl = []; for (let i = 0; i < 28; i++) state.lvl[i] = Math.max(state.caught.includes(i) ? 1 : 0, state.lvl[i] | 0); }
 fixLevels();
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* voll */ } }
 function applySettings() {
-  CFG.lang = state.lang; Speech.on = state.voice && !params.has('mute'); Speech.rate = state.slow ? 0.68 : 0.82;
+  CFG.lang = state.lang; CFG.helper = !!state.helper; Speech.on = state.voice && !params.has('mute'); Speech.rate = state.slow ? 0.68 : 0.82;
   Audio.setSfx(state.sfx); Audio.setMusic(state.music);
   document.documentElement.lang = state.lang === 'ar' ? 'ar' : state.lang;
   $('tSub').textContent = tr('sub'); $('pickT').textContent = tr('who');
@@ -666,6 +666,7 @@ function openParent() {
     <div class="grp"><div class="lbl">${L('Helper language', 'Hilfssprache')}</div>${seg('lang', [['de', 'Deutsch'], ['en', 'English'], ['ar', 'عربي فقط']])}
       <div class="note">${L('Arabic letters and words are always spoken in Arabic. The helper language explains the games.', 'Arabische Buchstaben und Wörter werden immer arabisch gesprochen. Die Hilfssprache erklärt die Spiele.')}</div></div>
     <div class="grp"><div class="lbl">${L('Voice', 'Stimme')}</div>${seg('voice', [[true, L('On', 'An')], [false, L('Off', 'Aus')]])} ${seg('slow', [[false, L('Normal speed', 'Normal')], [true, L('Slow', 'Langsam')]])}
+      <div class="lbl" style="margin-top:8px">${L('Speak helper language too', 'Hilfssprache mitsprechen')}</div>${seg('helper', [[false, L('Arabic only', 'Nur Arabisch')], [true, L('Arabic + helper', 'Arabisch + Hilfe')]])}
       <div class="note">${arV ? '✅ ' + L('Arabic voice: ', 'Arabische Stimme: ') + arV.name + ' (' + arV.lang + ')' : Speech.arOk ? '✅ ' + L('Arabic voice: works through the phone\'s speech app', 'Arabische Stimme: funktioniert über die Sprach-App des Handys') : '⚠️ ' + L('No Arabic voice found on this device. iPad: Settings › Accessibility › Spoken Content › Voices › Arabic (download a voice). Android: install Google Speech Services with Arabic.', 'Keine arabische Stimme auf diesem Gerät gefunden. iPad: Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen › Arabisch (Stimme laden). Android: Google Sprachdienste mit Arabisch installieren.')}</div>
       <div class="seg" style="margin-top:6px"><button id="pTest">🔊 ${L('Test Arabic', 'Arabisch testen')}</button>${state.lang === 'ar' ? '' : `<button id="pTestH">🔊 ${L('Test helper voice', 'Hilfsstimme testen')}</button>`}<button id="pFixAudio">🔧 ${L('Fix sound', 'Ton reparieren')}</button><button id="pVoiceHelp">🛠️ ${L('Help: install Arabic voice', 'Hilfe: arabische Stimme installieren')}</button></div></div>
     <div class="grp"><div class="lbl">${L('Music and sounds', 'Musik und Geräusche')}</div>${seg('music', [[true, '🎵 ' + L('On', 'An')], [false, '🎵 ' + L('Off', 'Aus')]])} ${seg('sfx', [[true, '🔔 ' + L('On', 'An')], [false, '🔔 ' + L('Off', 'Aus')]])}</div>

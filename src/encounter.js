@@ -4,7 +4,7 @@ import { buildCreature, animate } from './creatures.js';
 import { buildAvatar, animateAvatar } from './player.js';
 import { arenaDecor, PAL } from './world.js';
 import { LETTERS, CREATURES, WORDS2, SIMILAR, zoneOf } from './data.js';
-import { $, el, CFG, talk, phrase, praise, bubble, hideBubble, confetti, flash, portrait, wire, tr, crName, toast } from './ui.js';
+import { $, el, CFG, arOnly, talk, phrase, praise, bubble, hideBubble, confetti, flash, portrait, wire, tr, crName, toast } from './ui.js';
 import { Speech, Audio, Music } from './audio.js';
 import { M, drawLetter, FONT } from './models.js';
 import { VOCAB, stageWords, picHTML, wordName } from './words.js';
@@ -257,7 +257,7 @@ async function gameChoice(i, mode) {
     wire(p.querySelector('.spk'), () => { Speech.stop(); say(); });
   } else if (mode === 'listen') {
     const p = mkPrompt(`<button class="btn round blue spk tapme" style="width:96px;height:96px;font-size:48px">🔊</button>`);
-    say = async () => { const t = phrase('find', i); bubble('👂', t.hl); await Speech.say(CFG.lang === 'ar' ? t.ar : t.hl, CFG.lang === 'ar' ? 'ar' : CFG.lang); await Speech.say(L.name, 'ar'); await Speech.say(L.snd, 'ar'); };
+    say = async () => { const t = phrase('find', i); bubble('👂', t.hl); await Speech.say(arOnly() ? t.ar : t.hl, arOnly() ? 'ar' : CFG.lang); await Speech.say(L.name, 'ar'); await Speech.say(L.snd, 'ar'); };
     wire(p.querySelector('.spk'), () => { Speech.stop(); Speech.say(L.name, 'ar'); Speech.say(L.snd, 'ar'); });
   } else {
     const p = mkPrompt(`<span class="big ar">${L.ch}</span><button class="btn round blue spk">🔊</button>`);
@@ -568,7 +568,7 @@ async function catchSequence(idx) {
   const orb = makeOrb(); A.orb = orb; s.add(orb);
   const hint = el('div', 'panel', '👆 ' + (CFG.lang === 'de' ? 'Tippen zum Werfen!' : CFG.lang === 'ar' ? 'اِرْمِ!' : 'Tap to throw!')); hint.id = 'throwHint';
   $('game').appendChild(hint);
-  const t = phrase('throwBall', idx); if (CFG.lang === 'ar') Speech.say(t.ar, 'ar'); else Speech.say(t.hl, CFG.lang);
+  const t = phrase('throwBall', idx); if (arOnly()) Speech.say(t.ar, 'ar'); else Speech.say(t.hl, CFG.lang);
   // Ball vor der Kamera
   const fwd = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const holdPos = () => { cam.getWorldDirection(fwd); const right = new THREE.Vector3().crossVectors(fwd, up).normalize(); return cam.position.clone().addScaledVector(fwd, 2.4).addScaledVector(up, -0.62).addScaledVector(right, 0.05); };

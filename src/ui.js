@@ -8,7 +8,9 @@ import { LETTERS, CREATURES, PHRASES, PRAISE } from './data.js';
 import { pick, wait } from './util.js';
 
 export const $ = (id) => document.getElementById(id);
-export const CFG = { lang: 'en' }; // Hilfssprache: en, de oder ar (nur Arabisch)
+export const CFG = { lang: 'en', helper: false };
+// nur Arabisch sprechen (Standard); die Hilfssprache steht dann nur als Text darunter
+export const arOnly = () => CFG.lang === 'ar' || !CFG.helper; // Hilfssprache: en, de oder ar (nur Arabisch)
 
 const UI = {
   sub: { en: 'Letter Islands', de: 'Buchstaben-Inseln', ar: 'جُزُرُ الحُرُوف' },
@@ -62,7 +64,7 @@ export async function talk(t, o = {}) {
   bubble(t.ar, t.hl, { top: o.top, hold: true });
   Audio.duck(true);
   try {
-    if (CFG.lang === 'ar') { if (t.ar) await Speech.say(t.ar, 'ar'); }
+    if (arOnly()) { if (t.ar) await Speech.say(t.ar, 'ar'); else if (t.arSay) await Speech.say(t.arSay, 'ar'); }
     else {
       if (o.arFirst && t.arSay) await Speech.say(t.arSay, 'ar');
       if (t.hl) await Speech.say(t.hl, CFG.lang);

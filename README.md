@@ -197,6 +197,9 @@ Findet das Gerät beim ersten Start keine arabische Stimme, öffnet sich nach �
 ## Ton fällt mitten im Spiel aus (Selbstheilung)
 Auf Android kann der Ton (Musik, Geräusche, Sprache) mitten im Spiel stumm werden. Gegenmittel: Ein Wächter prüft alle 1,5 s, ob der Audio-Kontext läuft und die Zeit weiterläuft; sonst wird er fortgesetzt und nach ca. 4 s neu aufgebaut. Der Sprachmotor bekommt nach einem `cancel()` 0,2 s Pause, und hängt er (kein Start nach 1,4 s), wird er zurückgesetzt und der Satz einmal neu gesprochen. Beim Zurückkehren in die App wird alles zurückgesetzt. Von Hand: Eltern-Menü › „Ton reparieren“.
 
+## Sprache
+Gesprochen wird jetzt nur Arabisch (z. B. „أَيْنَ حَرْفُ الأَلِف؟“); die Hilfssprache steht als Text darunter. Im Eltern-Menü lässt sich „Arabisch + Hilfe“ wieder einschalten.
+
 ## Leben in der Welt
 Schmetterlinge am Tag, Glühwürmchen in der Nacht (`src/critters.js`), leises Vogelzwitschern und Grillen (`chirp`, `crickets` in `audio.js`).
 
