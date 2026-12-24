@@ -98,12 +98,12 @@ export function openDetail(G, i) {
   const fl = [tr('alone'), tr('start'), tr('middle'), tr('end')];
   P.innerHTML = `
     <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr} · ${'⭐'.repeat(lv)}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
+    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
     <h3>🔤 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
     <h3>✏️ ${tr('forms')}</h3><div class="chips">${F.map((f, k) => (!L.c && (k === 1 || k === 2)) ? '' : `<button class="chip ar" data-f="${k}">${f}<small>${fl[k]}</small></button>`).join('')}</div>
     <h3>💬 ${tr('words')} <small>${ws.length}</small></h3><div class="chips">
       ${ws.map((v, k) => `<button class="chip word ar" data-w="${k}"><span class="e">${picHTML(v, portrait)}</span><span>${hlFirst(v.w)}</span></button>`).join('')}
-    </div>
-    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>`;
+    </div>`;
   wire(P.querySelector('#dSay'), () => { Speech.stop(); Speech.say(L.name, 'ar'); G.show.emote('happy', 1.2); });
   P.querySelectorAll('[data-s]').forEach((b) => wire(b, () => { Speech.stop(); Speech.say(L.sounds[+b.dataset.s], 'ar', { rate: 0.85 }); }, { silent: true }));
   P.querySelectorAll('[data-f]').forEach((b) => wire(b, () => { Speech.stop(); Speech.say(L.name, 'ar'); }, { silent: true }));
@@ -116,6 +116,7 @@ export function openDetail(G, i) {
   wire(P.querySelector('#dPlay'), () => G.practice(i, null));
   wire(P.querySelector('#dWords'), () => G.stage(i, 2));
   wire(P.querySelector('#dBuild'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 3); });
+  wire(P.querySelector('#dMem'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 4); });
   const walk = P.querySelector('#dWalk');
   if (G.state.follower === i) walk.style.opacity = 0.5;
   wire(walk, () => { G.setFollower(i); walk.style.opacity = 0.5; G.show.emote('happy', 1.5); Audio.play('heart'); toast(`🐾 ${C.tr}`); });
