@@ -60,6 +60,16 @@ const EXTRA = [
   ['بَقَرَة', '🐄', 'cow', 'Kuh'], ['خَرُوف', '🐑', 'sheep', 'Schaf'], ['دَجَاجَة', '🐔', 'chicken', 'Huhn'], ['حُوت', '🐋', 'whale', 'Wal'],
   ['ثُعْبَان', '🐍', 'snake', 'Schlange'], ['عَنْكَبُوت', '🕷️', 'spider', 'Spinne'], ['نَمِر', '🐅', 'tiger', 'Tiger'], ['بَبَّغَاء', '🦜', 'parrot', 'Papagei'],
   ['حَمَامَة', '🕊️', 'dove', 'Taube'], ['فَأْر', '🐭', 'mouse', 'Maus'], ['نَمْلَة', '🐜', 'ant', 'Ameise'], ['دُلْفِين', '🐬', 'dolphin', 'Delfin'],
+  // mehr Wörter
+  ['شَمْس', '☀️', 'sun', 'Sonne'], ['نَجْمَة', '⭐', 'star', 'Stern'], ['زَهْرَة', '🌸', 'flower', 'Blume'], ['شَجَرَة', '🌳', 'tree', 'Baum'], ['وَرْدَة', '🌹', 'rose', 'Rose'],
+  ['ثَلْج', '❄️', 'snow', 'Schnee'], ['رِيح', '💨', 'wind', 'Wind'], ['سَحَابَة', '☁️', 'cloud', 'Wolke'],
+  ['سَمَكَة', '🐟', 'fish', 'Fisch'], ['دُبّ', '🐻', 'bear', 'Bär'], ['ذِئْب', '🐺', 'wolf', 'Wolf'], ['حِصَان', '🐴', 'horse', 'Pferd'], ['ضِفْدَع', '🐸', 'frog', 'Frosch'],
+  ['نَحْلَة', '🐝', 'bee', 'Biene'], ['فَرَاشَة', '🦋', 'butterfly', 'Schmetterling'], ['سُلَحْفَاة', '🐢', 'turtle', 'Schildkröte'], ['تِمْسَاح', '🐊', 'crocodile', 'Krokodil'],
+  ['تُفَّاحَة', '🍎', 'apple', 'Apfel'], ['مَوْزَة', '🍌', 'banana', 'Banane'], ['عِنَب', '🍇', 'grapes', 'Trauben'], ['خُبْز', '🍞', 'bread', 'Brot'], ['جَزَر', '🥕', 'carrot', 'Karotte'],
+  ['لَيْمُون', '🍋', 'lemon', 'Zitrone'], ['ذُرَة', '🌽', 'corn', 'Mais'], ['شَاي', '🍵', 'tea', 'Tee'], ['قَهْوَة', '☕', 'coffee', 'Kaffee'], ['بِيتْزَا', '🍕', 'pizza', 'Pizza'],
+  ['بَيْت', '🏠', 'house', 'Haus'], ['كُرْسِي', '🪑', 'chair', 'Stuhl'], ['مِفْتَاح', '🔑', 'key', 'Schlüssel'], ['مِقَصّ', '✂️', 'scissors', 'Schere'], ['هَدِيَّة', '🎁', 'gift', 'Geschenk'],
+  ['قَارِب', '⛵', 'boat', 'Boot'], ['طَائِرَة', '✈️', 'airplane', 'Flugzeug'], ['صَارُوخ', '🚀', 'rocket', 'Rakete'], ['ثَوْب', '👗', 'dress', 'Kleid'],
+  ['يَد', '✋', 'hand', 'Hand'], ['سِنّ', '🦷', 'tooth', 'Zahn'], ['طَبِيب', '🧑‍⚕️', 'doctor', 'Arzt'], ['صَدِيق', '🤝', 'friend', 'Freund'], ['نَوْم', '😴', 'sleep', 'Schlaf'],
   ['أُخْطُبُوط', '🐙', 'octopus', 'Krake'], ['قِرْش', '🦈', 'shark', 'Hai'], ['سَلَطْعُون', '🦀', 'crab', 'Krebs'], ['بُومَة', '🦉', 'owl', 'Eule'], ['نَسْر', '🦅', 'eagle', 'Adler'],
 ];
 
@@ -67,6 +77,7 @@ export const VOCAB = [];
 CREATURES.forEach((c, i) => VOCAB.push({ w: c.word, c: i, en: c.en, de: c.de, tr: c.tr }));
 WORDS2.forEach((x) => VOCAB.push({ w: x.w, e: x.e, en: x.en, de: x.de }));
 EXTRA.forEach(([w, p, en, de]) => {
+  if (VOCAB.some((x) => x.w === w)) return; // schon vorhanden
   const v = { w, en, de };
   if (typeof p === 'number') v.n = p; else if (p[0] === '#') v.col = p; else v.e = p;
   VOCAB.push(v);
