@@ -4,6 +4,7 @@ import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ParametricGeometry } from 'three/examples/jsm/geometries/ParametricGeometry.js';
 import { LETTERS } from './data.js';
+import { keep } from './util.js';
 
 export { THREE, RoundedBoxGeometry, ParametricGeometry };
 export const Q = { seg: 1, outline: true }; // Qualität (seg wird bei "low" verkleinert)
@@ -44,7 +45,7 @@ export function M(color, o = {}) {
     depthWrite: o.op !== undefined && o.op < 1 ? false : true,
   });
   rimify(m, o.rim ?? 0.32);
-  if (!o.unique) matCache.set(key, m);
+  if (!o.unique) matCache.set(key, keep(m));
   return m;
 }
 
@@ -76,7 +77,7 @@ export function outlineMat(color, w) {
       }`,
     side: THREE.BackSide, fog: true,
   });
-  olCache.set(key, m);
+  olCache.set(key, keep(m));
   return m;
 }
 export function addOutlines(root, color = '#2a2040', w = 0.014) {
@@ -95,22 +96,22 @@ export function addOutlines(root, color = '#2a2040', w = 0.014) {
 const gCache = new Map();
 export function sphereGeo() {
   const k = 'sph' + Q.seg;
-  if (!gCache.has(k)) gCache.set(k, new THREE.SphereGeometry(1, Math.round(44 * Q.seg), Math.round(30 * Q.seg)));
+  if (!gCache.has(k)) gCache.set(k, keep(new THREE.SphereGeometry(1, Math.round(44 * Q.seg), Math.round(30 * Q.seg))));
   return gCache.get(k);
 }
 export function coneGeo(open = false) {
   const k = 'cone' + Q.seg + open;
-  if (!gCache.has(k)) { const g = new THREE.ConeGeometry(1, 1, Math.round(28 * Q.seg), 1, open); g.translate(0, 0.5, 0); gCache.set(k, g); }
+  if (!gCache.has(k)) { const g = new THREE.ConeGeometry(1, 1, Math.round(28 * Q.seg), 1, open); g.translate(0, 0.5, 0); gCache.set(k, keep(g)); }
   return gCache.get(k);
 }
 export function cylGeo(rs = 24) {
   const k = 'cyl' + rs + Q.seg;
-  if (!gCache.has(k)) { const g = new THREE.CylinderGeometry(1, 1, 1, Math.max(6, Math.round(rs * Q.seg)), 1); gCache.set(k, g); }
+  if (!gCache.has(k)) { const g = new THREE.CylinderGeometry(1, 1, 1, Math.max(6, Math.round(rs * Q.seg)), 1); gCache.set(k, keep(g)); }
   return gCache.get(k);
 }
 export function torusGeo(tube = 0.25, arc = Math.PI * 2) {
   const k = 'tor' + tube + arc + Q.seg;
-  if (!gCache.has(k)) gCache.set(k, new THREE.TorusGeometry(1, tube, Math.round(14 * Q.seg), Math.round(40 * Q.seg), arc));
+  if (!gCache.has(k)) gCache.set(k, keep(new THREE.TorusGeometry(1, tube, Math.round(14 * Q.seg), Math.round(40 * Q.seg), arc)));
   return gCache.get(k);
 }
 
@@ -273,7 +274,7 @@ function eyeTexture(style, color) {
 let eyeGeo = null;
 function getEyeGeo() {
   if (eyeGeo) return eyeGeo;
-  eyeGeo = new THREE.SphereGeometry(1, 32, 24);
+  eyeGeo = keep(new THREE.SphereGeometry(1, 32, 24));
   const p = eyeGeo.attributes.position, uv = eyeGeo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) * 0.5, 0.5 + p.getY(i) * 0.5);
   return eyeGeo;
@@ -283,7 +284,7 @@ function eyeMat(style, color) {
   const k = style + color;
   if (!eyeMatCache.has(k)) {
     const m = new THREE.MeshPhysicalMaterial({ map: eyeTexture(style, color), roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
-    eyeMatCache.set(k, m);
+    eyeMatCache.set(k, keep(m));
   }
   return eyeMatCache.get(k);
 }

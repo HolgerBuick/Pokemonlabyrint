@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Q, M, tubeGeo, leafGeo, shapeGeo, canvasTex, rng, drawLetter, FONT, rimify } from './models.js';
-import { clamp, lerp, smooth, fbm, noise2 } from './util.js';
+import { clamp, lerp, smooth, fbm, noise2, keep } from './util.js';
 import { LETTERS, ZONES } from './data.js';
 
 export const ISL = [
@@ -134,7 +134,7 @@ function std(color, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: C(color), roughness: o.r ?? 0.85, metalness: o.m ?? 0, flatShading: !!o.flat, vertexColors: !!o.vc, side: o.ds ? THREE.DoubleSide : THREE.FrontSide, emissive: C(o.e ?? '#000000'), emissiveIntensity: o.ei ?? 1, map: o.map || null, transparent: !!o.tr, opacity: o.op ?? 1 });
   if (o.wind) windify(m, o.wind);
   occlude(m);
-  matCache.set(k, m);
+  matCache.set(k, keep(m));
   return m;
 }
 // Durchsicht: Was zwischen Kamera und Spieler steht, wird gerastert durchsichtig
@@ -341,6 +341,7 @@ function buildGeos() {
   const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, r = i % 2 ? 0.1 : 0.28; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); } st.closePath();
   GEO.starfish = prep(T(R(new THREE.ExtrudeGeometry(st, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 }), -Math.PI / 2, 0, 0), 0, 0.05, 0));
   GEO.lily = prep(T(new THREE.CylinderGeometry(0.6, 0.6, 0.04, 16, 1, false, 0.3, Math.PI * 2 - 0.6), 0, 0, 0), '#4caf50');
+  Object.values(GEO).forEach(keep);
 }
 
 // Instanzen erzeugen. items: {x,y,z,s,ry,c}

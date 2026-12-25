@@ -4,11 +4,12 @@ import {
   face, emblem, addOutlines, canvasTex, letterTexture, RoundedBoxGeometry, ParametricGeometry, sphereGeo, torusGeo, cylGeo, rng,
 } from './models.js';
 import { CREATURES } from './data.js';
+import { keep } from './util.js';
 
 const capCache = new Map();
 function capsule(r, len) {
   const k = r + '|' + len + '|' + Q.seg;
-  if (!capCache.has(k)) capCache.set(k, new THREE.CapsuleGeometry(r, Math.max(0.001, len), Math.round(8 * Q.seg), Math.round(18 * Q.seg)));
+  if (!capCache.has(k)) capCache.set(k, keep(new THREE.CapsuleGeometry(r, Math.max(0.001, len), Math.round(8 * Q.seg), Math.round(18 * Q.seg))));
   return capCache.get(k);
 }
 
