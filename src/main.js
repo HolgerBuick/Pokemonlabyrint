@@ -14,17 +14,20 @@ import { setupUpdates, install, canInstall, refreshInstallBtn, checkNow, current
 import { $, el, CFG, tr, talk, phrase, bubble, hideBubble, toast, swirl, flash, confetti, portrait, hasPortrait, wire, crName } from './ui.js';
 import { LETTERS, CREATURES, ZONES, zoneOf } from './data.js';
 import { Q, drawLetter } from './models.js';
-import { clamp, lerp, smooth, wait, nextFrame, easeInOut, pick, shuffle } from './util.js';
+import { lerp, smooth, wait, nextFrame, easeInOut, shuffle } from './util.js';
+import { sanitize, mastery, weakest, dailyOpen, exportCode, importCode } from './progress.js';
+import { openShop } from './shop.js';
+import { wearHat } from './hats.js';
 
 // ---------------- Spielstand ----------------
 const SAVE_KEY = 'harfimon_v1';
 const params = new URLSearchParams(location.search);
 const autoLang = /^de/i.test(navigator.language || '') ? 'de' : 'en';
-const state = { v: 1, avatar: -1, caught: [], stars: 0, follower: -1, lang: autoLang, sfx: true, music: true, voice: true, slow: false, helper: false, quality: 'auto', seenIntro: false, seenBook: false, unlockAll: false, lvl: [], wChamp: false, mChamp: false };
-try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) Object.assign(state, s); } catch (e) { /* neu */ }
+let stored = null;
+try { stored = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { /* neu */ }
+const state = sanitize(stored, autoLang);
 // Level je Freund: 0 = noch nicht getroffen, 1 = Buchstabe, 2 = Wörter, 3 = Wörter bauen
-function fixLevels() { if (!Array.isArray(state.lvl)) state.lvl = []; for (let i = 0; i < 28; i++) state.lvl[i] = Math.max(state.caught.includes(i) ? 1 : 0, state.lvl[i] | 0); }
-fixLevels();
+function fixLevels() { for (let i = 0; i < 28; i++) state.lvl[i] = Math.max(state.caught.includes(i) ? 1 : 0, state.lvl[i] | 0); }
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* voll */ } }
 function applySettings() {
   CFG.lang = state.lang; CFG.helper = !!state.helper; Speech.on = state.voice && !params.has('mute'); Speech.rate = state.slow ? 0.68 : 0.82;
@@ -73,7 +76,7 @@ async function boot() {
     crs.push(makeWorldCreature(i));
     if (i % 4 === 3) { prog(0.5 + (i / 28) * 0.35); await nextFrame(); }
   }
-  player = new Walker(buildAvatar(Math.max(0, state.avatar)));
+  player = new Walker(makeKid(state.avatar));
   core.scene.add(player.rig.root);
   const sp = startPoint(); player.place(sp.x, sp.z, Math.PI);
   arena = new Arena(core); G.arena = arena;
@@ -120,6 +123,7 @@ function autoQuality(raw, dt) {
     if (i >= 0 && i < AUTO_STEPS.length - 1) { const q = AUTO_STEPS[i + 1]; core.setQuality(q); state.autoQ = q; state.autoT = Date.now(); save(); }
   }
 }
+function makeKid(k) { const rig = buildAvatar(Math.max(0, k)); wearHat(rig, state.hat); return rig; }
 function startPoint() { const s = ISL[0]; return { x: s.x - 4, z: s.z + 9 }; }
 
 // ---------------- Inseln, Brücken, Schilder ----------------
@@ -289,10 +293,11 @@ function pickCreature(cx, cy) {
   }
   return best;
 }
-let pdown = null, busy = false, idleT = 0;
+let pdown = null, busy = false, idleT = 0, chasing = null;
+function release() { if (chasing) { chasing.frozen = false; chasing = null; } }
 function onDown(e) {
   Audio.ensure(); Speech.unlock();
-  if (mode !== 'world' || busy) return;
+  if (mode !== 'world' || busy || resting) return;
   pdown = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, hold: false };
   idleT = 0; $('guide').classList.add('hide');
 }
@@ -302,7 +307,7 @@ function onMove(e) {
   if (pdown.hold || (performance.now() - pdown.t > 220 && moved > 14) || moved > 40) {
     pdown.hold = true;
     const g = groundPoint(e.clientX, e.clientY);
-    if (g) { player.path = []; player.onArrive = null; player.free = g; }
+    if (g) { release(); player.path = []; player.onArrive = null; player.free = g; }
   }
 }
 function onUp(e) {
@@ -312,6 +317,7 @@ function onUp(e) {
   tap(e.clientX, e.clientY);
 }
 function tap(cx, cy) {
+  release();
   const c = pickCreature(cx, cy);
   if (c) { goToCreature(c); return; }
   // Buchstabenhaus
@@ -338,10 +344,11 @@ function lockedMsg() {
 }
 function goToCreature(c) {
   const caught = state.caught.includes(c.i);
+  release();
   c.frozen = true; c.tgt = null;
   const d = Math.hypot(c.pos.x - player.pos.x, c.pos.z - player.pos.z);
   const arrive = () => {
-    c.frozen = false;
+    release(); c.frozen = false;
     player.yaw = Math.atan2(c.pos.x - player.pos.x, c.pos.z - player.pos.z);
     if (caught) friendMenu(c); else startEncounter(c.i);
   };
@@ -355,8 +362,7 @@ function goToCreature(c) {
   const tx = c.pos.x + dir.x * 1.5, tz = c.pos.z + dir.z * 1.5;
   ring(new THREE.Vector3(c.pos.x, 0, c.pos.z), '#ffd23f');
   Audio.play('tap');
-  if (!player.goTo(tx, tz, arrive)) c.frozen = false;
-  setTimeout(() => { if (c.frozen && !player.path.length) c.frozen = false; }, 15000);
+  if (player.goTo(tx, tz, arrive)) chasing = c; else c.frozen = false;
 }
 async function greetFriend(c) {
   c.emote = 'happy'; c.emoteT = 1.6; c.heartT = 1.6;
@@ -401,21 +407,39 @@ let lvlCur = 0; const lvlFor = () => lvlCur;
 async function playStage(i, st) {
   player.stop(); hideBubble(); Speech.stop();
   await swirl();
-  if (st === 1) await runEncounter(G, i, { practice: true, rounds: shuffle(['match', 'pop', 'picture']).slice(0, 2).concat(['trace']) });
+  if (st === 1) await runEncounter(G, i, { practice: true, rounds: practiceRounds() });
   else await runEncounter(G, i, { stage: st });
   await swirl();
   mode = 'world'; $('hud').classList.remove('hide'); updateHud(true); musicForZone(true);
   await checkChamps();
 }
-// aus dem Buch: Stufe spielen und zur Detailseite zurück
-async function stageFromBook(i, st) {
+// aus dem Buch: spielen und zur Detailseite zurück
+async function fromBook(i, opts) {
+  if (busy) return; busy = true; // Doppeltipp darf keine zweite Begegnung starten
   $('detail').classList.add('hide');
   await swirl();
-  await runEncounter(G, i, { stage: st });
+  await runEncounter(G, i, opts);
   await swirl();
   $('hud').classList.add('hide');
+  busy = false;
   openDetail(G, i);
 }
+// (als function deklariert: G oben verweist schon darauf)
+function practiceRounds() { return shuffle(['match', 'pop', 'picture', 'harakat']).slice(0, 2).concat(['trace']); }
+function stageFromBook(i, st) { return fromBook(i, { stage: st }); }
+function practice(i, rounds) { return fromBook(i, { practice: true, rounds: rounds || practiceRounds() }); }
+// Tagesaufgabe: die drei wackeligsten Buchstaben wiederholen
+async function playDaily() {
+  if (busy || mode !== 'world' || !dailyOpen(state)) return; busy = true;
+  const letters = weakest(state, 3);
+  release(); player.stop(); hideBubble(); Speech.stop();
+  await swirl();
+  await runEncounter(G, letters[0], { daily: letters, practice: true });
+  await swirl();
+  mode = 'world'; $('hud').classList.remove('hide'); updateHud(true); musicForZone(true);
+  busy = false;
+}
+
 // Urkunden: alle 28 Freunde auf Level 2 bzw. 3
 async function checkChamps() {
   const all = (n) => state.lvl.length >= 28 && state.lvl.every((l) => l >= n);
@@ -453,15 +477,6 @@ async function startEncounter(i) {
   } else { updateHud(true); musicForZone(true); }
   busy = false;
 }
-async function practice(i, rounds) {
-  $('detail').classList.add('hide');
-  await swirl();
-  await runEncounter(G, i, { practice: true, rounds: rounds || shuffle(['match', 'pop', 'picture']).slice(0, 2).concat(['trace']) });
-  await swirl();
-  $('hud').classList.add('hide');
-  openDetail(G, i);
-}
-
 // Brücke bauen (kleine Filmszene)
 async function bridgeScene(z) {
   busy = true;
@@ -562,6 +577,7 @@ function updateHud(force) {
   const z = islandOf(player.pos);
   $('starN').textContent = state.stars;
   $('bookN').textContent = state.caught.length;
+  $('bDaily').classList.toggle('hide', !dailyOpen(state));
   if (z === hudZone && !force) return;
   hudZone = z;
   const Z = ZONES[z];
@@ -610,7 +626,7 @@ function pickAvatar(first) {
       state.avatar = k; save();
       core.scene.remove(player.rig.root);
       const pos = player.pos.clone(), yaw = player.yaw;
-      player.rig = buildAvatar(k); core.scene.add(player.rig.root); player.place(pos.x, pos.z, yaw);
+      player.rig = makeKid(k); core.scene.add(player.rig.root); player.place(pos.x, pos.z, yaw);
       $('pick').classList.add('hide');
       Audio.play('sparkle');
       if (first) enterWorld(); else { mode = 'world'; $('hud').classList.remove('hide'); }
@@ -657,6 +673,7 @@ function setupParent() {
 }
 function openParent() {
   if (busy) return;
+  release(); if (player) player.stop();
   const de = state.lang === 'de';
   const L = (en, d) => (de ? d : en);
   const arV = Speech.voices.ar;
@@ -674,6 +691,14 @@ function openParent() {
       <div class="note">${L('Current', 'Aktuell')}: ${core.quality}. ${L('"Low" saves battery.', '„Niedrig“ spart Akku.')}</div></div>
     <div class="grp"><div class="lbl">${L('Progress', 'Fortschritt')}: ${state.caught.length}/28 ${L('letters', 'Buchstaben')}, ⭐ ${state.stars}</div>
       <div class="seg"><button id="pAvatar">🧒 ${L('Change player', 'Spielfigur ändern')}</button><button id="pUnlock">🌉 ${L('Open all islands', 'Alle Inseln öffnen')}</button><button id="pShare">📤 ${L('Share game', 'Spiel teilen')}</button><button id="pReset" class="danger">🗑️ ${L('Start over', 'Neu anfangen')}</button></div></div>
+    <div class="grp"><div class="lbl">${L('Learning progress', 'Lernstand')}</div>
+      <div class="mgrid">${LETTERS.map((x, i) => `<span class="m${mastery(state, i)}" title="${x.tr}: ${state.stats[i] ? state.stats[i].r + ' ✓ / ' + state.stats[i].w + ' ✗' : '–'}">${x.ch}</span>`).join('')}</div>
+      <div class="note"><b class="key m3"></b>${L('solid', 'sitzt')} <b class="key m2"></b>${L('learning', 'lernt')} <b class="key m1"></b>${L('shaky', 'wackelt')} <b class="key m0"></b>${L('not practised', 'noch nicht geübt')}<br>${L('The daily challenge (🎁) repeats the shaky letters first.', 'Die Tagesaufgabe (🎁) wiederholt zuerst die wackeligen Buchstaben.')}</div></div>
+    <div class="grp"><div class="lbl">${L('Break reminder', 'Pause-Erinnerung')}</div>${seg('limit', [[0, L('Off', 'Aus')], [15, '15 min'], [30, '30 min'], [45, '45 min']])}</div>
+    <div class="grp"><div class="lbl">${L('Backup', 'Spielstand sichern')}</div>
+      <div class="seg"><button id="pExport">💾 ${L('Copy backup code', 'Sicherungscode kopieren')}</button><button id="pImport">📥 ${L('Restore from code', 'Aus Code wiederherstellen')}</button></div>
+      <textarea id="pCode" class="code hide" rows="3" spellcheck="false" placeholder="HARFI1.…"></textarea>
+      <div class="note">${L('Keep the code somewhere safe: with it you can move progress to another device.', 'Den Code gut aufheben: damit zieht der Spielstand auf ein anderes Gerät um.')}</div></div>
     <div class="grp"><div class="lbl">App</div>
       <div class="seg">${isStandalone() ? '' : `<button id="pInstall">📲 ${L('Install on this device', 'Auf diesem Gerät installieren')}</button>`}<button id="pUpdate">🔄 ${L('Check for updates', 'Nach Updates suchen')}</button></div>
       <div class="note">${isStandalone() ? '✅ ' + L('Installed. ', 'Installiert. ') : ''}${L('Updates come automatically from GitHub when the device is online.', 'Updates kommen automatisch von GitHub, sobald das Gerät online ist.')} ${L('Version', 'Version')}: <span id="pVer">…</span></div></div>
@@ -682,7 +707,7 @@ function openParent() {
   $('parent').classList.remove('hide');
   const P = $('parentC');
   P.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => {
-    const k = b.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false;
+    const k = b.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false; else if (k === 'limit') { v = +v; played = 0; }
     state[k] = v; save(); applySettings();
     if (k === 'quality') { if (v === 'auto') { state.autoQ = null; save(); autoQ.slow = 0; autoQ.wait = 3; } const q = v === 'auto' ? pickAutoQuality() : v; core.setQuality(q); }
     if (k === 'lang') updateHud(true);
@@ -704,8 +729,34 @@ function openParent() {
     try { localStorage.removeItem(SAVE_KEY); } catch (err) { /* kein Speicher */ }
     location.reload();
   };
+  const code = P.querySelector('#pCode');
+  P.querySelector('#pExport').onclick = async () => {
+    Audio.play('click');
+    code.value = exportCode(state); code.classList.remove('hide'); code.select();
+    try { await navigator.clipboard.writeText(code.value); toast('✓ ' + L('Copied', 'Kopiert')); } catch (e) { /* dann von Hand kopieren */ }
+  };
+  P.querySelector('#pImport').onclick = () => {
+    Audio.play('click');
+    if (code.classList.contains('hide') || !code.value.trim()) { code.value = ''; code.classList.remove('hide'); code.focus(); return; }
+    const s = importCode(code.value, state.lang);
+    if (!s) { toast('⚠️ ' + L('This code is not valid', 'Dieser Code ist ungültig')); return; }
+    if (!confirm(L(`Replace progress with ${s.caught.length}/28 letters and ${s.stars} stars?`, `Spielstand ersetzen durch ${s.caught.length}/28 Buchstaben und ${s.stars} Sterne?`))) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); location.reload(); } catch (e) { toast('⚠️'); }
+  };
   P.querySelector('#pClose').onclick = () => { Audio.play('click'); $('parent').classList.add('hide'); };
 }
+
+// ---------------- Pause-Erinnerung ----------------
+let played = 0, hiddenAt = 0, resting = false;
+function checkRest(raw) {
+  if (document.hidden || resting) return;
+  played += Math.min(1, raw);
+  if (!state.limit || played < state.limit * 60 || mode !== 'world' || busy) return;
+  resting = true; release(); player.stop(); pdown = null;
+  $('rest').classList.remove('hide');
+  talk(phrase('rest', 0), { top: true });
+}
+function endRest() { resting = false; played = 0; $('rest').classList.add('hide'); }
 
 // ---------------- Hauptschleife ----------------
 let critters = null, ambT = 4, nightK = 0;
@@ -713,11 +764,12 @@ let last = performance.now(), porT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now; T += dt;
+  checkRest(raw);
   if (mode === 'world' || mode === 'title') {
     if (mode === 'world') {
       player.update(dt);
-      if (!busy) { fcam.update(player.pos, dt); }
-      else fcam.update(player.pos, dt);
+      if (chasing && !player.path.length) release(); // unterwegs stecken geblieben
+      fcam.update(player.pos, dt);
       updateHud(false); musicForZone(false);
       idleT += dt; if (player.moving) idleT = Math.min(idleT, 0);
       updateGuide();
@@ -745,13 +797,24 @@ function loop(now) {
 }
 
 // ---------------- Start ----------------
-window.addEventListener('resize', () => { if (arena) arena.frame(); if (show) show.frame(); });
+window.addEventListener('resize', () => { if (!core) return; core.resize(); if (arena) arena.frame(); if (show) show.frame(); });
 const cv = $('c');
 cv.addEventListener('pointerdown', onDown); window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
-document.addEventListener('visibilitychange', () => { if (document.hidden) { Speech.stop(); Music.stop(); } else { Speech.reset(); Audio.ensure(); if (mode !== 'load') musicForZone(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); Speech.stop(); Music.pause(); } else { if (hiddenAt && Date.now() - hiddenAt > 5 * 60000) endRest(); Speech.reset(); Audio.ensure(); Music.resume(); } });
 wire($('bBook'), () => openBookUI());
+wire($('bDaily'), () => playDaily());
+wire($('stars'), () => { if (busy || mode !== 'world') return; release(); player.stop(); openShop(state, () => { wearHat(player.rig, state.hat); save(); updateHud(); }); });
+{ // Pause beenden: wie das Eltern-Menü nur durch langes Drücken
+  let t = null; const b = $('restOk'), stop = () => clearTimeout(t);
+  b.addEventListener('pointerdown', () => { t = setTimeout(() => { Audio.play('sparkle'); endRest(); }, 1400); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach((n) => b.addEventListener(n, stop));
+}
+// Grafik-Kontext verloren (kommt auf Handys vor): nach der Wiederherstellung neu laden, der Spielstand ist gesichert
+$('c').addEventListener('webglcontextrestored', () => location.reload());
+// Browser bitten, den Spielstand nicht von sich aus zu löschen
+try { navigator.storage?.persist?.().catch(() => {}); } catch (e) { /* nicht überall vorhanden */ }
 setupParent(); setupLevelMenu();
 // Schaltfläche "Buch" im Buch zurück
 // in eingebetteten Seiten (z. B. Vorschau-Rahmen) kann schon der Zugriff auf serviceWorker scheitern
@@ -762,7 +825,7 @@ window.HM = {
   homes: () => crs.map((c) => ({ i: c.i, x: c.pos.x, z: c.pos.z, hx: c.home.x, hz: c.home.z, h: terrainH(c.home.x, c.home.z), col: inCollider(c.home.x, c.home.z, 0.5), walk: walkable(c.home.x, c.home.z) })),
   G, state, crs, get mode() { return mode; }, get busy() { return busy; },
   encounter: (i) => startEncounter(i), tap, player: () => player,
-  faders: FADERS, audio: Audio, speech: Speech, friendMenu: (i) => friendMenu(crs[i]), stage: (i, st) => playStage(i, st), setLvl(n) { for (let i = 0; i < 28; i++) state.lvl[i] = n; save(); }, checkChamps,
+  faders: FADERS, audio: Audio, speech: Speech, playDaily, friendMenu: (i) => friendMenu(crs[i]), stage: (i, st) => playStage(i, st), setLvl(n) { for (let i = 0; i < 28; i++) state.lvl[i] = n; save(); }, checkChamps,
   champCard(k) { return champCard(k); },
   place(x, z, yaw = 0) { player.stop(); player.place(x, z, yaw); fcam.snap(player.pos); updateHud(true); },
   teleport(z) { const s = ISL[z]; player.place(s.x - 3, s.z + 6, Math.PI); fcam.snap(player.pos); updateHud(true); },

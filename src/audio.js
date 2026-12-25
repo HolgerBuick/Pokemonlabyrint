@@ -224,7 +224,10 @@ export const Music = {
     this.theme = name; this.step = 0; this.motif = makeMotif(THEMES[name]); this.next = ctx.currentTime + 0.1;
     if (!this.timer) this.timer = setInterval(() => this.tick(), 40);
   },
-  stop() { this.theme = null; if (this.timer) clearInterval(this.timer); this.timer = null; },
+  stop() { this.theme = null; this.pause(); },
+  // App im Hintergrund: nur anhalten, das Stück merken (auch für Spiel und Buch, nicht nur für die Welt)
+  pause() { if (this.timer) clearInterval(this.timer); this.timer = null; },
+  resume() { if (!this.theme || this.timer || !Audio.ensure()) return; this.next = ctx.currentTime + 0.1; this.timer = setInterval(() => this.tick(), 40); },
   tick() {
     if (!this.theme || !ctx) return;
     const T = THEMES[this.theme], sd = 60 / T.bpm / 2; // Achtel

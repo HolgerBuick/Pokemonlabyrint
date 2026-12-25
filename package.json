@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "description": "Harfimon - 3D Arabic letter adventure for young children",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node --test test/content.test.mjs test/progress.test.mjs",
+    "test:browser": "node build.mjs && node test/smoke.mjs"
   },
   "devDependencies": {
     "@fontsource/baloo-bhaijaan-2": "5.3.1",

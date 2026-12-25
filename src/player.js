@@ -202,11 +202,7 @@ export function routeTo(from, to) {
       pts.push(new THREE.Vector3(p2.x + br.dir.x * d * 1.2, 0, p2.y + br.dir.y * d * 1.2));
       if (i + step === b) pts.push(to.clone());
     }
-    if (!pts.length || pts[pts.length - 1] !== to && islandOf(pts[pts.length - 1]) !== b) {
-      // nicht erreichbar: bis zur Brücke gehen
-      return pts.length ? pts : [];
-    }
-    return pts;
+    return pts; // bei gesperrter Brücke: nur der Weg bis dorthin
   }
   return [to.clone()];
 }

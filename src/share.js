@@ -25,6 +25,7 @@ function loadIcon() { return new Promise((res) => { if (img) return res(img); co
 
 async function qrWithBunny(url, px) {
   const c = qrCanvas(url, px), g = c.getContext('2d'), ic = await loadIcon();
+  if (!g.roundRect) g.roundRect = g.rect; // Safari 15 kennt roundRect noch nicht
   if (ic) { const w = c.width * 0.22, x = (c.width - w) / 2; g.fillStyle = '#fff'; g.beginPath(); g.roundRect(x - 6, x - 6, w + 12, w + 12, 16); g.fill(); g.save(); g.beginPath(); g.roundRect(x, x, w, w, 12); g.clip(); g.drawImage(ic, x, x, w, w); g.restore(); }
   return c;
 }

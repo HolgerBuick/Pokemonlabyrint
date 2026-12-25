@@ -43,6 +43,14 @@ Bei noch nicht gefundenen Harfimon verrät das Buch, auf welcher Insel sie wohne
 Die Buchstaben, Laute und Wörter werden **immer auf Arabisch** vorgesprochen.
 Erklärungen kommen in der **Hilfssprache**: Deutsch, Englisch oder gar keine (nur Arabisch).
 
+## Üben, sammeln, belohnen
+
+- **👂 Laute:** Fatha, Kasra oder Damma? Das Spiel spricht einen Laut (بَ, بِ, بُ), das Kind tippt ihn an. Im Buch auf der Buchstabenseite, außerdem im Üben (🎮) und in der Tagesaufgabe. Nur mit arabischer Stimme.
+- **🎁 Tagesaufgabe:** Ab drei Freunden erscheint einmal am Tag ein Geschenk oben rechts. Es wiederholt die drei Buchstaben, die gerade am wenigsten sitzen, und gibt zusätzlich 5 ⭐.
+- **🎩 Sternenladen:** Auf die Sterne oben rechts tippen. Für ⭐ gibt es sechs Hüte für die Spielfigur (15 bis 120 ⭐).
+- **✍️ Nachfahren:** Geschafft ist ein Buchstabe erst, wenn auch alle Punkte gemalt sind. So lernt das Kind ب, ت und ث zu unterscheiden.
+- **💪** im Buch markiert Buchstaben, die sicher sitzen.
+
 ## Inseln und Buchstaben
 
 **1. Blumenwiese – المَرْج**
@@ -120,6 +128,9 @@ So lernt das Kind, auf die Punkte zu achten.
 - **Musik und Geräusche:** jeweils an oder aus
 - **Grafik:** Automatisch, Hoch, Mittel oder Niedrig („Niedrig“ schont den Akku)
 - **Spielstand:** Figur wechseln, alle Inseln öffnen, von vorn beginnen (zweimal tippen)
+- **Lernstand:** alle 28 Buchstaben farbig: sitzt, lernt, wackelt, noch nicht geübt
+- **Pause-Erinnerung:** nach 15, 30 oder 45 Minuten schläft das Spiel ein; weiter geht es, wenn man den ⚙-Knopf auf dem Pausenbild lange drückt. Fünf Minuten außerhalb der App zählen auch als Pause.
+- **Spielstand sichern:** Sicherungscode kopieren und auf einem anderen Gerät wieder einlesen
 
 Der Spielstand wird automatisch auf dem Gerät gespeichert.
 
@@ -163,6 +174,7 @@ Nach ein bis zwei Minuten ist das Spiel unter <https://holgerbuick.github.io/Pok
   - `dev/` – Testseiten, z. B. `gallery.html` mit allen 28 Harfimon. Vorher mit esbuild bündeln: `npx esbuild dev/gallery.js --bundle --outfile=dev/gallery.bundle.js`
 - **Bauen:** `npm install`, danach `node build.mjs` (oder `node build.mjs --dev` für lesbaren Code).
 - **Testen:**
+  - `npm test` prüft Wortschatz und Lernstand, `npm run test:browser` baut das Spiel und spielt es in Chromium durch (braucht Playwright). Mit `SHOTS=ordner` entstehen Bildschirmfotos.
   - Im Browser steht `window.HM` zur Verfügung, zum Beispiel `HM.encounter(3)`, `HM.teleport(2)` oder `HM.catchAll(28)`.
   - Adress-Zusätze: `?mute` (ohne Sprache), `?nosw` (ohne Offline-Speicher), `?q=low|medium|high` (Grafik).
 

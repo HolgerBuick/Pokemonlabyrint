@@ -5,7 +5,9 @@ import { LETTERS, CREATURES, WORDS2, ZONES, zoneOf, letterForms } from './data.j
 import { $, el, CFG, tr, crName, portrait, hasPortrait, wire, talk, phrase, bubble, hideBubble, toast } from './ui.js';
 import { Speech, Audio, Music } from './audio.js';
 import { PAL } from './world.js';
-import { lerp } from './util.js';
+import { lerp, disposeTree } from './util.js';
+import { mastery } from './progress.js';
+import { canHear } from './encounter.js';
 import { wordsOf, picHTML, wordName } from './words.js';
 
 const ZCOL = ['#4cd07d', '#f2b84b', '#ff7a5a', '#3fc3ff', '#d9b13d', '#2f9e4a', '#7a6bff'];
@@ -29,7 +31,7 @@ export class Showcase {
     this.cr = null; this.spin = 0; this.st = { emote: '' }; this.until = 0; this.t = 0; this.drag = null;
   }
   show(idx) {
-    if (this.cr) this.scene.remove(this.cr.root);
+    if (this.cr) { this.scene.remove(this.cr.root); disposeTree(this.cr.root); }
     this.cr = buildCreature(idx); this.scene.add(this.cr.root); this.cr.root.rotation.y = 0.5; this.spin = 0.5;
     this.ped.material.color.set(PAL[zoneOf(idx)].g1);
     this.frame();
@@ -63,7 +65,7 @@ export function openBook(G) {
   LETTERS.forEach((L, i) => {
     const got = caught.includes(i);
     const c = el('button', 'lc' + (got ? '' : ' no'));
-    c.innerHTML = `<div class="bg"></div><img alt=""><span class="L ar">${L.ch}</span><span class="w ar">${got ? CREATURES[i].word : '؟'}</span><span class="zc" style="background:${ZCOL[zoneOf(i)]}"></span>${got ? `<span class="lv">${'⭐'.repeat(Math.max(1, G.state.lvl[i] | 0))}</span>` : ''}`;
+    c.innerHTML = `<div class="bg"></div><img alt=""><span class="L ar">${L.ch}</span><span class="w ar">${got ? CREATURES[i].word : '؟'}</span><span class="zc" style="background:${ZCOL[zoneOf(i)]}"></span>${got ? `<span class="lv">${'⭐'.repeat(Math.max(1, G.state.lvl[i] | 0))}</span>` : ''}${got && mastery(G.state, i) === 3 ? '<span class="ok">💪</span>' : ''}`;
     const img = c.querySelector('img');
     if (hasPortrait(i)) img.src = portrait(i); else imgs.push([i, img]);
     wire(c, () => {
@@ -98,7 +100,7 @@ export function openDetail(G, i) {
   const fl = [tr('alone'), tr('start'), tr('middle'), tr('end')];
   P.innerHTML = `
     <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr} · ${'⭐'.repeat(lv)}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
-    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
+    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn white" id="dSounds">👂 ${tr('sounds')}</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
     <h3>🔤 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
     <h3>✏️ ${tr('forms')}</h3><div class="chips">${F.map((f, k) => (!L.c && (k === 1 || k === 2)) ? '' : `<button class="chip ar" data-f="${k}">${f}<small>${fl[k]}</small></button>`).join('')}</div>
     <h3>💬 ${tr('words')} <small>${ws.length}</small></h3><div class="chips">
@@ -114,6 +116,10 @@ export function openDetail(G, i) {
   }, { silent: true }));
   wire(P.querySelector('#dTrace'), () => G.practice(i, ['trace']));
   wire(P.querySelector('#dPlay'), () => G.practice(i, null));
+  wire(P.querySelector('#dSounds'), () => {
+    if (!canHear()) { Audio.play('wrong'); toast('🔇 ' + (CFG.lang === 'de' ? 'Dafür braucht es die arabische Stimme' : 'This needs the Arabic voice')); return; }
+    G.practice(i, ['harakat', 'harakat', 'harakat']);
+  });
   wire(P.querySelector('#dWords'), () => G.stage(i, 2));
   wire(P.querySelector('#dBuild'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 3); });
   wire(P.querySelector('#dMem'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 4); });

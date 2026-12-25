@@ -22,3 +22,13 @@ export function noise2(x, y) {
   return r * 0.5;
 }
 export function fbm(x, y, oct = 3) { let s = 0, a = 1, f = 1, n = 0; for (let i = 0; i < oct; i++) { s += a * noise2(x * f, y * f); n += a; a *= 0.5; f *= 2.03; } return s / n; }
+
+// GPU-Speicher eines entfernten Modells freigeben. Geteilte Formen/Materialien werden beim nächsten Zeichnen einfach neu geladen.
+export function disposeTree(root) {
+  if (!root) return;
+  root.traverse((o) => {
+    if (o.isInstancedMesh) o.dispose();
+    if (o.geometry && !o.isSprite) o.geometry.dispose();
+    if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
+  });
+}

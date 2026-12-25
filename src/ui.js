@@ -5,7 +5,8 @@ import { Speech, Audio } from './audio.js';
 import { buildCreature, animate } from './creatures.js';
 import { buildAvatar, animateAvatar } from './player.js';
 import { LETTERS, CREATURES, PHRASES, PRAISE } from './data.js';
-import { pick, wait } from './util.js';
+import { pick, wait, disposeTree } from './util.js';
+import { wearHat } from './hats.js';
 
 export const $ = (id) => document.getElementById(id);
 export const CFG = { lang: 'en', helper: false };
@@ -33,6 +34,8 @@ const UI = {
   lv2: { en: 'Words', de: 'Wörter', ar: 'كَلِمَات' },
   lv3: { en: 'Build', de: 'Bauen', ar: 'رَكِّبْ' },
   lv4: { en: 'Memory', de: 'Memory', ar: 'ذَاكِرَة' },
+  daily: { en: 'Challenge of the day', de: 'Tagesaufgabe', ar: 'تَحَدِّي اليَوْم' },
+  shop: { en: 'Star shop', de: 'Sternenladen', ar: 'دُكَّانُ النُّجُوم' },
   lvLocked: { en: 'First finish the Words level!', de: 'Schaffe zuerst das Wörter-Level!', ar: '' },
 };
 export function tr(k) { const e = UI[k]; if (!e) return k; return e[CFG.lang] ?? e.en; }
@@ -102,7 +105,8 @@ export function flash(ms = 250) { const f = $('flash'); f.style.opacity = 1; set
 const conf = { parts: [], run: false };
 export function confetti(x, y, n = 60, o = {}) {
   const cv = $('confetti'), W = innerWidth, H = innerHeight;
-  if (cv.width !== W * devicePixelRatio) { cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio; }
+  const cw = Math.round(W * devicePixelRatio), ch = Math.round(H * devicePixelRatio);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   const cols = o.cols || ['#ffd23f', '#ff6fa8', '#3f9dff', '#4cd07d', '#b277ff', '#ff8a3d'];
   for (let i = 0; i < n; i++) {
     const a = o.rain ? Math.PI / 2 : Math.random() * Math.PI * 2, sp = o.rain ? 1 + Math.random() * 2 : 4 + Math.random() * 9;
@@ -143,12 +147,12 @@ function portraitKit() {
   pr = { r, s, cam, cv };
   return pr;
 }
-export function portrait(i, kind = 'c') {
-  const key = kind + i; if (cache.has(key)) return cache.get(key);
+export function portrait(i, kind = 'c', hat = '') {
+  const key = kind + i + hat; if (cache.has(key)) return cache.get(key);
   const k = portraitKit();
-  let rig, h;
-  if (kind === 'a') { rig = buildAvatar(i); h = 1.35; rig.emote = 'wave'; for (let n = 0; n < 30; n++) animateAvatar(rig, 0.02, false); }
-  else { rig = buildCreature(i); h = Math.max(rig.h || 1.2, 1.0); for (let n = 0; n < 20; n++) animate(rig, 0.016, { lookY: 0 }); }
+  let rig;
+  if (kind === 'a') { rig = buildAvatar(i); wearHat(rig, hat); rig.emote = 'wave'; for (let n = 0; n < 30; n++) animateAvatar(rig, 0.02, false); }
+  else { rig = buildCreature(i); for (let n = 0; n < 20; n++) animate(rig, 0.016, { lookY: 0 }); }
   const root = rig.root; root.rotation.y = kind === 'a' ? 0.25 : 0.42; k.s.add(root);
   const box = new THREE.Box3().setFromObject(root), size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
   const span = Math.max(size.y, size.x * 1.05) * 1.12;
@@ -157,6 +161,7 @@ export function portrait(i, kind = 'c') {
   k.r.render(k.s, k.cam);
   const url = k.cv.toDataURL('image/png');
   k.s.remove(root);
+  disposeTree(root);
   cache.set(key, url);
   return url;
 }

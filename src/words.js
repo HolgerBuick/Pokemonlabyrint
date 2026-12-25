@@ -1,13 +1,14 @@
 // Wortschatz: alle Wörter mit Bild. Je Wort: w (Arabisch mit Vokalzeichen), en, de und genau ein Bild:
 // c = Harfimon-Porträt, e = Emoji, col = Farbe, n = Zahl.
 import { LETTERS, CREATURES, WORDS2 } from './data.js';
+import { shuffle } from './util.js';
 
 const MARK = /[ً-ْٰ]/;
 // Buchstaben-Nummern eines Wortes (für „Wort bauen“); null, wenn Zeichen außerhalb der 28 Buchstaben vorkommen (ة ء ى …)
 export function baseLetters(w) {
   const out = [];
   for (const ch0 of w.normalize('NFC')) {
-    if (ch0 === 'ّ') { if (out.length) out.push(out[out.length - 1]); continue; } // Shadda = doppelter Buchstabe
+    // Shadda (ّ ) wird wie die Vokalzeichen übersprungen: der Buchstabe steht nur einmal im Wort (دُبّ = د ب)
     if (MARK.test(ch0)) continue;
     const ch = 'أإآٱ'.includes(ch0) ? 'ا' : ch0;
     const idx = LETTERS.findIndex((L) => L.ch === ch);
@@ -67,7 +68,7 @@ const EXTRA = [
   ['نَحْلَة', '🐝', 'bee', 'Biene'], ['فَرَاشَة', '🦋', 'butterfly', 'Schmetterling'], ['سُلَحْفَاة', '🐢', 'turtle', 'Schildkröte'], ['تِمْسَاح', '🐊', 'crocodile', 'Krokodil'],
   ['تُفَّاحَة', '🍎', 'apple', 'Apfel'], ['مَوْزَة', '🍌', 'banana', 'Banane'], ['عِنَب', '🍇', 'grapes', 'Trauben'], ['خُبْز', '🍞', 'bread', 'Brot'], ['جَزَر', '🥕', 'carrot', 'Karotte'],
   ['لَيْمُون', '🍋', 'lemon', 'Zitrone'], ['ذُرَة', '🌽', 'corn', 'Mais'], ['شَاي', '🍵', 'tea', 'Tee'], ['قَهْوَة', '☕', 'coffee', 'Kaffee'], ['بِيتْزَا', '🍕', 'pizza', 'Pizza'],
-  ['بَيْت', '🏠', 'house', 'Haus'], ['كُرْسِي', '🪑', 'chair', 'Stuhl'], ['مِفْتَاح', '🔑', 'key', 'Schlüssel'], ['مِقَصّ', '✂️', 'scissors', 'Schere'], ['هَدِيَّة', '🎁', 'gift', 'Geschenk'],
+  ['بَيْت', '🏠', 'house', 'Haus'], ['كُرْسِيّ', '🪑', 'chair', 'Stuhl'], ['مِفْتَاح', '🔑', 'key', 'Schlüssel'], ['مِقَصّ', '✂️', 'scissors', 'Schere'], ['هَدِيَّة', '🎁', 'gift', 'Geschenk'],
   ['قَارِب', '⛵', 'boat', 'Boot'], ['طَائِرَة', '✈️', 'airplane', 'Flugzeug'], ['صَارُوخ', '🚀', 'rocket', 'Rakete'], ['ثَوْب', '👗', 'dress', 'Kleid'],
   ['يَد', '✋', 'hand', 'Hand'], ['سِنّ', '🦷', 'tooth', 'Zahn'], ['طَبِيب', '🧑‍⚕️', 'doctor', 'Arzt'], ['صَدِيق', '🤝', 'friend', 'Freund'], ['نَوْم', '😴', 'sleep', 'Schlaf'],
   ['أُخْطُبُوط', '🐙', 'octopus', 'Krake'], ['قِرْش', '🦈', 'shark', 'Hai'], ['سَلَطْعُون', '🦀', 'crab', 'Krebs'], ['بُومَة', '🦉', 'owl', 'Eule'], ['نَسْر', '🦅', 'eagle', 'Adler'],
@@ -84,6 +85,12 @@ EXTRA.forEach(([w, p, en, de]) => {
 });
 VOCAB.forEach((v) => { v.first = firstLetter(v.w); v.letters = baseLetters(v.w); v.kind = v.c != null ? 'c' : v.col ? 'col' : v.n != null ? 'n' : 'e'; });
 
+// gleiches Bild = im Rätsel nicht unterscheidbar (z. B. ضِرْس und سِنّ sind beide 🦷)
+export const picKey = (v) => (v.c != null ? 'c' + v.c : v.col ?? (v.n != null ? 'n' + v.n : v.e));
+export const uniquePics = (list, taken = []) => {
+  const seen = new Set(taken.map(picKey));
+  return list.filter((v) => !seen.has(picKey(v)) && seen.add(picKey(v)));
+};
 export const wordsOf = (i) => VOCAB.filter((v) => v.first === i);
 export const canBuild = (v) => !!v.letters && v.letters.length >= 2 && v.letters.length <= 5;
 export const wordName = (v, lang) => (lang === 'de' ? v.de : v.en);
@@ -101,10 +108,10 @@ export function stageWords(i, stage, n = 4) {
   const own = wordsOf(i);
   if (stage === 2) {
     // erst Wörter mit Bild von Dingen (das Tier selbst steht ja schon auf der Bühne), sein eigenes Wort nur wenn nötig
-    const out = own.filter((v) => v.kind !== 'c').sort(() => Math.random() - 0.5);
+    const out = uniquePics(shuffle(own.filter((v) => v.kind !== 'c')));
     if (out.length < 2) out.push(...own.filter((v) => v.kind === 'c'));
     const rest = VOCAB.filter((v) => !out.includes(v) && v.kind !== 'c' && v.first !== i);
-    while (out.length < n && rest.length) out.push(rest.splice(Math.floor(Math.random() * rest.length), 1)[0]);
+    out.push(...uniquePics(shuffle(rest), out).slice(0, Math.max(0, n - out.length)));
     return out;
   }
   // Stufe 3: baubare Wörter, kurz zuerst
@@ -112,6 +119,6 @@ export function stageWords(i, stage, n = 4) {
   const out = b.filter((v) => v.first === i);
   const withL = b.filter((v) => !out.includes(v) && v.letters.includes(i));
   const easy = b.filter((v) => !out.includes(v) && !withL.includes(v) && v.letters.length <= 3);
-  [withL, easy].forEach((pool) => { const p = pool.slice().sort(() => Math.random() - 0.5); while (out.length < n && p.length) out.push(p.pop()); });
+  [withL, easy].forEach((pool) => { const p = shuffle(pool); while (out.length < n && p.length) out.push(p.pop()); });
   return out.sort((a, b2) => a.letters.length - b2.letters.length);
 }

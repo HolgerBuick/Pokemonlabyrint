@@ -7,8 +7,9 @@ import { LETTERS, CREATURES, WORDS2, SIMILAR, zoneOf } from './data.js';
 import { $, el, CFG, arOnly, talk, phrase, praise, bubble, hideBubble, confetti, flash, portrait, wire, tr, crName, toast } from './ui.js';
 import { Speech, Audio, Music } from './audio.js';
 import { M, drawLetter, FONT } from './models.js';
-import { VOCAB, stageWords, picHTML, wordName } from './words.js';
-import { shuffle, pick, wait, nextFrame, clamp, lerp, easeOutBack, easeInOut, easeOut } from './util.js';
+import { VOCAB, stageWords, uniquePics, picHTML, wordName } from './words.js';
+import { shuffle, pick, wait, nextFrame, clamp, lerp, easeOutBack, easeInOut, easeOut, disposeTree } from './util.js';
+import { note, DAILY_STARS, dayKey } from './progress.js';
 
 export const ABORT = new Error('abort');
 
@@ -57,11 +58,11 @@ export class Arena {
     const gr = c.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,250,200,.8)'); gr.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = gr; c.fillRect(0, 0, 64, 64);
     this.pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 0.16, map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: '#fff6c0' }));
     this.pts.frustumCulled = false; s.add(this.pts);
-    this.decor = null; this.cr = null; this.av = null; this.t = 0; this.orb = null; this.crState = { emote: '' }; this.emoteUntil = 0;
+    this.decor = null; this.cr = null; this.t = 0; this.orb = null; this.crState = { emote: '' }; this.emoteUntil = 0;
   }
   setup(zone, idx, avatarKind) {
     const s = this.scene;
-    if (this.decor) s.remove(this.decor);
+    if (this.decor) { s.remove(this.decor); disposeTree(this.decor); }
     this.decor = arenaDecor(zone); s.add(this.decor);
     const P = PAL[zone];
     this.platTop.material.color.set(P.g1).offsetHSL(0, 0.08, -0.02);
@@ -69,14 +70,14 @@ export class Arena {
     const night = zone === 6;
     this.hemi.intensity = night ? 0.9 : 1.2; this.sun.intensity = night ? 1.2 : 2.4; this.sun.color.set(night ? '#b9c3ff' : zone === 5 ? '#ffd2a0' : '#fff1d8');
     this.hemi.color.set(night ? '#9aa0ff' : '#e2f4ff');
-    if (this.cr) this.plat.remove(this.cr.root);
-    if (this.av) s.remove(this.av.root);
-    this.cr = buildCreature(idx); this.cr.root.position.y = this.platY; this.plat.add(this.cr.root);
-    this.cr.root.rotation.y = -0.2;
-    this.av = null;
-    this.crState = { emote: '' }; this.crScale = 0.001; this.cr.root.scale.setScalar(0.001); this.cr.root.visible = true;
+    this.setCreature(idx);
+    this.crState = { emote: '' }; this.crScale = 0.001; this.cr.root.scale.setScalar(0.001);
     if (this.orb) { s.remove(this.orb); this.orb = null; }
     this.frame();
+  }
+  setCreature(idx) {
+    if (this.cr) { this.plat.remove(this.cr.root); disposeTree(this.cr.root); }
+    this.cr = buildCreature(idx); this.cr.root.position.y = this.platY; this.cr.root.rotation.y = -0.2; this.plat.add(this.cr.root);
   }
   frame() {
     const w = this.core.size.w, h = this.core.size.h, portrait = w < h;
@@ -148,6 +149,14 @@ function distractors(i, n, level, pool) {
 let E = null;
 export function currentEncounter() { return E; }
 function guard() { if (!E || E.aborted) throw ABORT; }
+// noch dieselbe, laufende Begegnung? (für verzögerte Aktionen: nach ✕ darf nichts mehr passieren)
+const alive = (me) => E === me && !me.aborted;
+// „Versuch es nochmal“ – aber nicht, wenn inzwischen richtig geantwortet oder abgebrochen wurde
+function retryHint(i, solved) { const me = E; setTimeout(() => { if (alive(me) && !solved()) talk(phrase('tryAgain', i)); }, 900); }
+// Hör-Aufgaben nur, wenn das Gerät überhaupt Arabisch sprechen kann (sonst wären sie unlösbar)
+export const canHear = () => Speech.on && (Speech.hasAr() || !Speech.list.length);
+// Lernstand merken
+function score(i, ok) { note(E.G.state, i, ok); E.G.save(); }
 function gameRoot(on = true) { const g = $('game'); g.innerHTML = ''; document.body.classList.toggle('ingame', on); return g; }
 function mkPrompt(html) { const p = el('div', 'panel', html); p.id = 'prompt'; $('game').appendChild(p); return p; }
 function setHearts(n) { document.querySelectorAll('#encTop .heart').forEach((h, k) => h.classList.toggle('on', k < n)); }
@@ -157,8 +166,10 @@ export async function runEncounter(G, idx, o = {}) {
   E = { aborted: false, idx, G, level: o.level ?? zoneOf(idx), wrong: 0, stars: 0, cancel: null, stage: o.stage || 1 };
   const myE = E;
   $('enc').classList.remove('hide'); $('hud').classList.add('hide'); document.body.classList.add('inenc');
-  const second = shuffle(['pop', Speech.has('ar') || !Speech.list.length ? 'listen' : 'pop', 'picture'])[0];
-  const rounds = o.stage === 4 ? [{ k: 'wMemory' }] : o.stage >= 2 ? stageRounds(idx, o.stage) : (o.rounds || ['match', second, 'trace']);
+  const second = pick(canHear() ? ['pop', 'listen', 'picture'] : ['pop', 'picture']);
+  const rounds = o.daily ? dailyRounds(o.daily)
+    : o.stage === 4 ? [{ k: 'wMemory' }] : o.stage >= 2 ? stageRounds(idx, o.stage)
+    : (o.rounds || ['match', second, 'trace']).map((k) => (k === 'harakat' && !canHear() ? 'match' : k));
   $('encTop').innerHTML = rounds.map(() => '<div class="heart">❤️</div>').join('');
   setHearts(0); gameRoot(false);
   $('bExit').onclick = () => { Audio.play('click'); abort(); };
@@ -171,7 +182,9 @@ export async function runEncounter(G, idx, o = {}) {
     A.crScale = 1; A.emote('surprise', 1.0); Audio.play('cry', CREATURES[idx].cry); Audio.play('sparkle');
     await wait(900); guard();
     const L = LETTERS[idx], C = CREATURES[idx];
-    if (o.stage >= 2) {
+    if (o.daily) {
+      await talk(phrase('dIntro', idx), { linger: 1200 }); guard();
+    } else if (o.stage >= 2) {
       showLetterSign(idx);
       await talk(phrase(o.stage === 2 ? 'wIntro' : o.stage === 4 ? 'mIntro' : 'bIntro', idx), { linger: 1200 }); guard();
     } else if (!o.practice) {
@@ -188,20 +201,30 @@ export async function runEncounter(G, idx, o = {}) {
     for (let r = 0; r < rounds.length; r++) {
       guard();
       const kind = typeof rounds[r] === 'string' ? rounds[r] : rounds[r].k, wd = rounds[r].w;
+      // Tagesaufgabe: jede Runde hat ihren eigenen Buchstaben und Freund
+      const li = rounds[r].i ?? idx;
+      if (o.daily && li !== A.letter) { A.setCreature(li); E.level = zoneOf(li); }
+      A.letter = li;
       if (kind === 'wPic') await gameWord(idx, 'pic', wd);
       else if (kind === 'wHear') await gameWord(idx, 'hear', wd);
       else if (kind === 'wFirst') await gameWord(idx, 'first', wd);
       else if (kind === 'wBuild') await gameBuild(idx, wd);
       else if (kind === 'wMemory') await gameMemory(idx);
-      else if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(idx, kind);
-      else if (kind === 'pop') await gamePop(idx);
-      else if (kind === 'trace') await gameTrace(idx);
+      else if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(li, kind);
+      else if (kind === 'harakat') await gameHarakat(li);
+      else if (kind === 'pop') await gamePop(li);
+      else if (kind === 'trace') await gameTrace(li);
       guard();
       setHearts(r + 1); Audio.play('heart'); A.emote('happy', 1.6); E.stars++;
       G.addStars(1);
       await wait(900); guard();
     }
     gameRoot(false);
+    if (o.daily) {
+      G.state.daily = dayKey(); G.addStars(DAILY_STARS);
+      await friendCard(idx, G, { title: `${tr('daily')}  🎁`, sub: `+${E.stars + DAILY_STARS} ⭐`, phrase: 'levelUp' });
+      return { done: true };
+    }
     if (o.stage === 4) {
       G.addStars(2);
       await friendCard(idx, G, { title: `${tr('lv4')}!  🃏`, sub: '+3 ⭐', phrase: 'levelUp' });
@@ -209,7 +232,7 @@ export async function runEncounter(G, idx, o = {}) {
     }
     if (o.stage >= 2) {
       const gain = G.levelUp(idx, o.stage);
-      await friendCard(idx, G, { title: `${tr('level')} ${o.stage}!  ${'⭐'.repeat(o.stage)}`, sub: `+${gain} ⭐`, phrase: 'levelUp' });
+      await friendCard(idx, G, { title: `${tr('level')} ${o.stage}!  ${'⭐'.repeat(o.stage)}`, sub: `+${E.stars + gain} ⭐`, phrase: 'levelUp' });
       return { done: true, stage: o.stage };
     }
     if (o.practice) { await talk({ ar: 'أَحْسَنْتَ!', hl: CFG.lang === 'de' ? 'Super geübt!' : 'Great practice!' }); return { done: true }; }
@@ -278,12 +301,14 @@ async function gameChoice(i, mode) {
       const k = +b.dataset.k;
       if (b.classList.contains('right')) return;
       if (k === i) {
-        b.classList.add('right'); Speech.stop(); Audio.play('correct');
+        const me = E;
+        b.classList.add('right'); Speech.stop(); Audio.play('correct'); score(i, wrong === 0);
         const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 50);
         btns.forEach((o) => o !== b && o.classList.add('gone'));
         E.G.arena.emote('happy', 1.5);
         if (mode === 'picture') { bubble(WORDS2[i].w, (CFG.lang === 'de' ? WORDS2[i].de : WORDS2[i].en), { ms: 2400 }); await Speech.say(WORDS2[i].w, 'ar'); }
         else await Speech.say(LETTERS[i].name, 'ar');
+        if (!alive(me)) return;
         await praise();
         finish();
       } else {
@@ -291,10 +316,43 @@ async function gameChoice(i, mode) {
         E.G.arena.emote('no', 0.9);
         if (mode === 'picture') Speech.say(WORDS2[k].w, 'ar'); else Speech.say(LETTERS[k].name, 'ar');
         if (wrong >= 2) btns.find((o) => +o.dataset.k === i).classList.add('hint');
-        if (wrong === 1) setTimeout(() => talk(phrase('tryAgain', i)), 900);
+        if (wrong === 1) retryHint(i, () => !!box.querySelector('.right'));
       }
     };
     btns.forEach((b) => wire(b, on(b), { silent: true }));
+    return () => {};
+  });
+}
+
+// --------- Laut-Spiel: Fatha, Kasra oder Damma? (a – i – u) ---------
+async function gameHarakat(i) {
+  const g = gameRoot(), L = LETTERS[i], want = Math.floor(Math.random() * 3);
+  const p = mkPrompt(`<button class="btn round blue spk tapme" style="width:96px;height:96px;font-size:48px">🔊</button>`);
+  const hear = () => Speech.say(L.sounds[want], 'ar', { rate: 0.8 });
+  wire(p.querySelector('.spk'), () => { Speech.stop(); hear(); });
+  const box = el('div', 'opts'); g.appendChild(box);
+  const btns = shuffle([0, 1, 2]).map((k) => { const b = el('button', 'opt', `<span class="ar">${L.sounds[k]}</span>`); b.dataset.k = k; box.appendChild(b); return b; });
+  const t = phrase('harakat', i); talk({ ar: t.ar, hl: t.hl }, { linger: 1500 }); hear();
+  let wrong = 0;
+  await playable((finish) => {
+    btns.forEach((b) => wire(b, async () => {
+      if (box.querySelector('.right')) return;
+      const k = +b.dataset.k;
+      if (k === want) {
+        const me = E;
+        b.classList.add('right'); Speech.stop(); Audio.play('correct'); score(i, wrong === 0);
+        const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 50);
+        btns.forEach((x) => x !== b && x.classList.add('gone'));
+        E.G.arena.emote('happy', 1.5);
+        await hear(); if (!alive(me)) return;
+        await praise(); finish();
+      } else {
+        wrong++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Audio.play('wrong');
+        E.G.arena.emote('no', 0.9);
+        Speech.stop(); Speech.say(L.sounds[k], 'ar'); hear();
+        if (wrong >= 2) btns.find((x) => +x.dataset.k === want).classList.add('hint');
+      }
+    }, { silent: true }));
     return () => {};
   });
 }
@@ -305,14 +363,20 @@ function stageRounds(i, stage) {
   const ws = stageWords(i, stage, 4), W = (k) => ws[k % ws.length];
   // das Tier auf der Bühne nicht als Bildrätsel (zu leicht): dort lieber Anfangsbuchstabe
   const R = (k, w) => ({ k: w.kind === 'c' && (k === 'wPic' || k === 'wHear') ? 'wFirst' : k, w });
-  if (stage === 2) return shuffle(['wPic', 'wHear', 'wFirst', 'wPic']).map((k, r) => R(k, W(r)));
-  return [R('wBuild', W(0)), R('wHear', W(3)), R('wBuild', W(1)), R('wBuild', W(2))];
+  const hear = canHear() ? 'wHear' : 'wPic';
+  if (stage === 2) return shuffle(['wPic', hear, 'wFirst', 'wPic']).map((k, r) => R(k, W(r)));
+  return [R('wBuild', W(0)), R(hear, W(3)), R('wBuild', W(1)), R('wBuild', W(2))];
+}
+// Tagesaufgabe: je Wackelbuchstabe eine Runde, abwechselnde Spielarten
+function dailyRounds(letters) {
+  const kinds = shuffle(['match', 'pop', 'picture'].concat(canHear() ? ['listen', 'harakat'] : []));
+  return letters.map((i, r) => ({ k: kinds[r % kinds.length], i }));
 }
 // Bilder als Antworten: gleiche Art (Tier, Emoji, Farbe, Zahl), damit das Bild nichts verrät
 function wordOptions(target, n) {
   let pool = VOCAB.filter((v) => v.w !== target.w && v.kind === target.kind && v.first !== target.first);
   if (pool.length < n - 1) pool = VOCAB.filter((v) => v.w !== target.w && v.kind === target.kind);
-  return shuffle([target, ...shuffle(pool).slice(0, n - 1)]);
+  return shuffle([target, ...uniquePics(shuffle(pool), [target]).slice(0, n - 1)]);
 }
 async function gameWord(i, mode, w) {
   const g = gameRoot(), n = E.level >= 3 ? 4 : 3;
@@ -336,11 +400,13 @@ async function gameWord(i, mode, w) {
     const on = (b) => async () => {
       if (b.classList.contains('right')) return;
       if (b.dataset.ok === '1') {
-        b.classList.add('right'); Speech.stop(); Audio.play('correct');
+        const me = E;
+        b.classList.add('right'); Speech.stop(); Audio.play('correct'); if (mode === 'first') score(w.first, wrong === 0);
         const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 50);
         btns.forEach((o) => o !== b && o.classList.add('gone'));
         E.G.arena.emote('happy', 1.5);
         bubble(w.w, wordName(w, CFG.lang), { ms: 2400 }); await Speech.say(w.w, 'ar');
+        if (!alive(me)) return;
         await praise();
         finish();
       } else {
@@ -348,7 +414,7 @@ async function gameWord(i, mode, w) {
         E.G.arena.emote('no', 0.9);
         Speech.say(mode === 'first' ? LETTERS[+b.dataset.k].name : VOCAB[+b.dataset.k].w, 'ar');
         if (wrong >= 2) btns.find((o) => o.dataset.ok === '1').classList.add('hint');
-        if (wrong === 1) setTimeout(() => talk(phrase('tryAgain', i)), 900);
+        if (wrong === 1) retryHint(i, () => !!box.querySelector('.right'));
       }
     };
     btns.forEach((b) => wire(b, on(b), { silent: true }));
@@ -375,7 +441,7 @@ async function gameMemory(i) {
         btns[a].classList.add('ok'); btns[k].classList.add('ok'); Audio.play('correct');
         const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 40);
         E.G.arena.emote('happy', 1.2);
-        if (--left === 0) { await wait(700); await praise(); finish(); }
+        if (--left === 0) { const me = E; await wait(700); if (!alive(me)) return; await praise(); finish(); }
       } else {
         lock = true; Audio.play('wrong'); await wait(1100); hide(a); hide(k); lock = false;
       }
@@ -409,18 +475,20 @@ async function gameBuild(i, w) {
         pos++;
         if (pos < want.length) slots[pos].classList.add('cur');
         else {
-          await wait(450);
+          const me = E;
+          await wait(450); if (!alive(me)) return;
           row.classList.add('done'); row.innerHTML = `<span class="bword ar">${w.w}</span>`;
           Audio.play('correct'); const r = row.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 60);
           E.G.arena.emote('happy', 1.5);
           bubble(w.w, wordName(w, CFG.lang), { ms: 2600 }); await Speech.say(w.w, 'ar');
+          if (!alive(me)) return;
           await praise(); finish();
         }
       } else {
         wrong++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Audio.play('wrong');
         Speech.say(LETTERS[k].name, 'ar');
         if (wrong >= 2) { const h = tiles.find((t) => !t.classList.contains('used') && +t.dataset.k === want[pos]); if (h) h.classList.add('hint'); }
-        if (wrong === 1) setTimeout(() => talk(phrase('tryAgain', i)), 900);
+        if (wrong === 1) retryHint(i, () => pos >= want.length);
       }
     }, { silent: true }));
     return () => {};
@@ -438,7 +506,7 @@ async function gamePop(i) {
   const others = distractors(i, 5, E.level);
   const W = () => innerWidth, H = () => innerHeight;
   const size = Math.round(Math.min(130, Math.max(96, Math.min(innerWidth, innerHeight) * 0.16)));
-  let got = 0, bubs = [];
+  let got = 0, misses = 0, bubs = [];
   await playable((finish) => {
     let raf = 0, last = performance.now(), ended = false;
     const spawn = (b, first) => {
@@ -457,9 +525,9 @@ async function gamePop(i) {
         if (b.k === i) {
           b.dead = true; e.classList.add('popd'); Audio.play('pop'); confetti(b.x, b.y, 18, { stars: 0.5 });
           got++; cnt.textContent = `${got} / ${need}`; Speech.say(L.snd, 'ar');
-          if (got >= need) { ended = true; setTimeout(async () => { Audio.play('correct'); E.G.arena.emote('happy', 1.5); await praise(); finish(); }, 350); }
+          if (got >= need) { ended = true; const me = E; score(i, misses <= 1); setTimeout(async () => { if (!alive(me)) return; Audio.play('correct'); me.G.arena.emote('happy', 1.5); await praise(); finish(); }, 350); }
           else setTimeout(() => spawn(b), 700);
-        } else { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); Audio.play('wrong'); Speech.say(LETTERS[b.k].name, 'ar'); }
+        } else { misses++; e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); Audio.play('wrong'); Speech.say(LETTERS[b.k].name, 'ar'); }
       });
     }
     const step = (now) => {
@@ -513,6 +581,8 @@ export async function gameTrace(i, standalone) {
   let best = null, bestS = -1e9;
   for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) if (md[(y * R + x) * 4 + 3] > 120) { mask.push(y * R + x); const sc = x - y * 0.6; if (sc > bestS) { bestS = sc; best = [x, y]; } }
   if (best) { dot.style.left = (best[0] / R) * S + 'px'; dot.style.top = (best[1] / R) * S + 'px'; }
+  // Teile des Buchstabens (Bogen und jeder Punkt): Punkte unterscheiden ب ت ث, sie dürfen nicht fehlen
+  const parts = components(mask, R);
   // Ink-Abbild klein
   const kc = document.createElement('canvas'); kc.width = kc.height = R; const kx = kc.getContext('2d', { willReadFrequently: true });
   const brush = S * 0.1;
@@ -535,8 +605,13 @@ export async function gameTrace(i, standalone) {
       for (const k of mask) if (d[k * 4 + 3] > 60) hit++;
       for (let k = 0; k < R * R; k++) if (d[k * 4 + 3] > 60 && md[k * 4 + 3] < 40) out++;
       const cov = hit / Math.max(1, mask.length);
-      meter.firstChild.style.width = Math.min(100, (cov / 0.62) * 100) + '%';
-      if (cov >= 0.62 && out < mask.length * 2.6) win();
+      const missing = parts.find((part) => part.filter((k) => d[k * 4 + 3] > 60).length < part.length * 0.35);
+      meter.firstChild.style.width = Math.min(missing ? 90 : 100, (cov / 0.62) * 100) + '%';
+      if (cov >= 0.62 && !missing && out < mask.length * 2.6) win();
+      else if (final && missing && cov >= 0.45) { // grünen Punkt auf das fehlende Stück setzen
+        const k = missing[missing.length >> 1];
+        dot.style.left = (((k % R) + 0.5) / R) * S + 'px'; dot.style.top = ((Math.floor(k / R) + 0.5) / R) * S + 'px'; dot.style.display = '';
+      }
       else if (final && out > mask.length * 3.2) { clear(); talk({ ar: 'عَلَى الخَطّ!', hl: CFG.lang === 'de' ? 'Fahr genau auf dem Buchstaben!' : 'Stay on the letter!' }); }
     };
     const clear = () => { ic.clearRect(0, 0, S, S); kx.clearRect(0, 0, R, R); meter.firstChild.style.width = '0%'; };
@@ -559,6 +634,21 @@ export async function gameTrace(i, standalone) {
     wire(bClr, () => { clear(); });
     return () => { ink.removeEventListener('pointerdown', down); ink.removeEventListener('pointermove', move); };
   });
+}
+
+// zusammenhängende Flächen einer Buchstaben-Maske (Raster R×R); winzige Krümel zählen nicht
+export function components(mask, R) {
+  const left = new Set(mask), out = [];
+  for (const start of mask) {
+    if (!left.delete(start)) continue;
+    const part = [start];
+    for (let n = 0; n < part.length; n++) {
+      const k = part[n], x = k % R;
+      for (const q of [k - R, k + R, x > 0 ? k - 1 : -1, x < R - 1 ? k + 1 : -1]) if (left.delete(q)) part.push(q);
+    }
+    if (part.length > 6) out.push(part.sort((a, b) => a - b));
+  }
+  return out;
 }
 
 // --------- Fangen ---------
