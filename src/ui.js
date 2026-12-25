@@ -35,6 +35,7 @@ const UI = {
   lv3: { en: 'Build', de: 'Bauen', ar: 'رَكِّبْ' },
   lv4: { en: 'Memory', de: 'Memory', ar: 'ذَاكِرَة' },
   daily: { en: 'Challenge of the day', de: 'Tagesaufgabe', ar: 'تَحَدِّي اليَوْم' },
+  forms2: { en: 'Shapes', de: 'Formen', ar: 'الأَشْكَال' },
   shop: { en: 'Star shop', de: 'Sternenladen', ar: 'دُكَّانُ النُّجُوم' },
   lvLocked: { en: 'First finish the Words level!', de: 'Schaffe zuerst das Wörter-Level!', ar: '' },
 };

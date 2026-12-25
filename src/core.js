@@ -80,10 +80,17 @@ export function createCore(canvas, qName = 'high') {
     scene.environmentIntensity = lerp(0.55, 0.35, k);
     if (stars) { stars.material.opacity = smooth(0.45, 0.95, k); stars.visible = k > 0.45; }
   }
+  // Achsen der Schattenkamera: auf ihnen rastet das Ziel in ganzen Schatten-Pixeln ein (kein Flimmern beim Laufen)
+  const sunDir = SUN_OFF.clone().normalize(), sunX = new THREE.Vector3(0, 1, 0).cross(sunDir).normalize(), sunY = sunDir.clone().cross(sunX);
+  const snapped = new THREE.Vector3();
   function follow(target) {
-    sun.target.position.copy(target);
-    sun.position.copy(target).add(SUN_OFF);
-    // Schattenkamera auf Texel einrasten (kein Flimmern)
+    snapped.copy(target);
+    if (q.shadow > 0) {
+      const texel = (sun.shadow.camera.right - sun.shadow.camera.left) / q.shadow;
+      for (const axis of [sunX, sunY]) { const p = target.dot(axis); snapped.addScaledVector(axis, Math.round(p / texel) * texel - p); }
+    }
+    sun.target.position.copy(snapped);
+    sun.position.copy(snapped).add(SUN_OFF);
     sun.target.updateMatrixWorld();
   }
   function render(sc, cam) {

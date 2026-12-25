@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { buildCreature, animate } from './creatures.js';
 import { buildAvatar, animateAvatar } from './player.js';
 import { arenaDecor, PAL } from './world.js';
-import { LETTERS, CREATURES, WORDS2, SIMILAR, zoneOf } from './data.js';
+import { LETTERS, CREATURES, WORDS2, SIMILAR, zoneOf, letterForms } from './data.js';
 import { $, el, CFG, arOnly, talk, phrase, praise, bubble, hideBubble, confetti, flash, portrait, wire, tr, crName, toast } from './ui.js';
 import { Speech, Audio, Music } from './audio.js';
 import { M, drawLetter, FONT } from './models.js';
@@ -212,6 +212,7 @@ export async function runEncounter(G, idx, o = {}) {
       else if (kind === 'wMemory') await gameMemory(idx);
       else if (kind === 'match' || kind === 'listen' || kind === 'picture') await gameChoice(li, kind);
       else if (kind === 'harakat') await gameHarakat(li);
+      else if (kind === 'forms') await gameForms(li);
       else if (kind === 'pop') await gamePop(li);
       else if (kind === 'trace') await gameTrace(li);
       guard();
@@ -357,6 +358,44 @@ async function gameHarakat(i) {
   });
 }
 
+// --------- Formen-Spiel: Wie sieht der Buchstabe am Anfang, in der Mitte oder am Ende aus? ---------
+async function gameForms(i) {
+  const g = gameRoot(), L = LETTERS[i], n = E.level >= 3 ? 4 : 3;
+  // 1 = Anfang, 2 = Mitte, 3 = Ende; nicht verbindende Buchstaben ändern sich nur am Ende
+  const pos = L.c ? pick([1, 2, 3]) : 3;
+  const pool = [...Array(28).keys()].filter((k) => pos === 3 || LETTERS[k].c);
+  const items = shuffle([i, ...distractors(i, n - 1, E.level, pool)]);
+  const p = mkPrompt(`<span class="big ar">${L.ch}</span><button class="btn round blue spk">🔊</button>`);
+  const say = () => talk({ ...phrase(['', 'formStart', 'formMiddle', 'formEnd'][pos], i), arSay: L.name }, { linger: 3000 });
+  wire(p.querySelector('.spk'), () => { Speech.stop(); say(); });
+  const box = el('div', 'opts'); g.appendChild(box);
+  const btns = items.map((k) => { const b = el('button', 'opt', `<span class="ar">${letterForms(k)[pos]}</span>`); b.dataset.k = k; box.appendChild(b); return b; });
+  say();
+  let wrong = 0;
+  await playable((finish) => {
+    btns.forEach((b) => wire(b, async () => {
+      if (box.querySelector('.right')) return;
+      const k = +b.dataset.k;
+      if (k === i) {
+        const me = E;
+        b.classList.add('right'); Speech.stop(); Audio.play('correct'); score(i, wrong === 0);
+        const r = b.getBoundingClientRect(); confetti(r.left + r.width / 2, r.top + r.height / 2, 50);
+        btns.forEach((x) => x !== b && x.classList.add('gone'));
+        E.G.arena.emote('happy', 1.5);
+        await Speech.say(L.name, 'ar'); if (!alive(me)) return;
+        await praise(); finish();
+      } else {
+        wrong++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); Audio.play('wrong');
+        E.G.arena.emote('no', 0.9);
+        Speech.say(LETTERS[k].name, 'ar');
+        if (wrong >= 2) btns.find((x) => +x.dataset.k === i).classList.add('hint');
+        if (wrong === 1) retryHint(i, () => !!box.querySelector('.right'));
+      }
+    }, { silent: true }));
+    return () => {};
+  });
+}
+
 // --------- Wort-Spiele (Level 2 und 3) ---------
 // Runden für eine Stufe: Stufe 2 = Bild finden / hören / Anfangsbuchstabe, Stufe 3 = Wörter bauen
 function stageRounds(i, stage) {
@@ -369,7 +408,7 @@ function stageRounds(i, stage) {
 }
 // Tagesaufgabe: je Wackelbuchstabe eine Runde, abwechselnde Spielarten
 function dailyRounds(letters) {
-  const kinds = shuffle(['match', 'pop', 'picture'].concat(canHear() ? ['listen', 'harakat'] : []));
+  const kinds = shuffle(['match', 'pop', 'picture', 'forms'].concat(canHear() ? ['listen', 'harakat'] : []));
   return letters.map((i, r) => ({ k: kinds[r % kinds.length], i }));
 }
 // Bilder als Antworten: gleiche Art (Tier, Emoji, Farbe, Zahl), damit das Bild nichts verrät

@@ -48,6 +48,8 @@ Erklärungen kommen in der **Hilfssprache**: Deutsch, Englisch oder gar keine (n
 - **👂 Laute:** Fatha, Kasra oder Damma? Das Spiel spricht einen Laut (بَ, بِ, بُ), das Kind tippt ihn an. Im Buch auf der Buchstabenseite, außerdem im Üben (🎮) und in der Tagesaufgabe. Nur mit arabischer Stimme.
 - **🎁 Tagesaufgabe:** Ab drei Freunden erscheint einmal am Tag ein Geschenk oben rechts. Es wiederholt die drei Buchstaben, die gerade am wenigsten sitzen, und gibt zusätzlich 5 ⭐.
 - **🎩 Sternenladen:** Auf die Sterne oben rechts tippen. Für ⭐ gibt es sechs Hüte für die Spielfigur (15 bis 120 ⭐).
+- **🔗 Formen:** Wie sieht der Buchstabe am Anfang, in der Mitte oder am Ende eines Wortes aus?
+- **🏅 Insel-Sticker:** Sitzen alle vier Buchstaben einer Insel sicher, gibt es im Buch ihren Sticker.
 - **✍️ Nachfahren:** Geschafft ist ein Buchstabe erst, wenn auch alle Punkte gemalt sind. So lernt das Kind ب, ت und ث zu unterscheiden.
 - **💪** im Buch markiert Buchstaben, die sicher sitzen.
 

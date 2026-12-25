@@ -51,6 +51,9 @@ export function mastery(state, i) {
   return 2;
 }
 
+// Insel-Sticker: alle vier Buchstaben der Insel sitzen
+export const hasSticker = (state, zone) => [0, 1, 2, 3].every((n) => mastery(state, zone * 4 + n) === 3);
+
 // wie dringend sollte dieser Buchstabe wiederholt werden? (höher = dringender)
 export function need(state, i, now = Date.now()) {
   const e = state.stats[i];

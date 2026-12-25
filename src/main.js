@@ -425,7 +425,7 @@ async function fromBook(i, opts) {
   openDetail(G, i);
 }
 // (als function deklariert: G oben verweist schon darauf)
-function practiceRounds() { return shuffle(['match', 'pop', 'picture', 'harakat']).slice(0, 2).concat(['trace']); }
+function practiceRounds() { return shuffle(['match', 'pop', 'picture', 'harakat', 'forms']).slice(0, 2).concat(['trace']); }
 function stageFromBook(i, st) { return fromBook(i, { stage: st }); }
 function practice(i, rounds) { return fromBook(i, { practice: true, rounds: rounds || practiceRounds() }); }
 // Tagesaufgabe: die drei wackeligsten Buchstaben wiederholen

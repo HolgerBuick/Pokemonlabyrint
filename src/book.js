@@ -6,10 +6,11 @@ import { $, el, CFG, tr, crName, portrait, hasPortrait, wire, talk, phrase, bubb
 import { Speech, Audio, Music } from './audio.js';
 import { PAL } from './world.js';
 import { lerp, disposeTree } from './util.js';
-import { mastery } from './progress.js';
+import { mastery, hasSticker } from './progress.js';
 import { canHear } from './encounter.js';
 import { wordsOf, picHTML, wordName } from './words.js';
 
+const STICKERS = ['🌼', '🐫', '🍎', '🐚', '🦁', '🌴', '🌙'];
 const ZCOL = ['#4cd07d', '#f2b84b', '#ff7a5a', '#3fc3ff', '#d9b13d', '#2f9e4a', '#7a6bff'];
 
 export class Showcase {
@@ -62,6 +63,20 @@ export function openBook(G) {
   const caught = G.state.caught;
   $('bookT').textContent = tr('book'); $('bookCnt').textContent = `${caught.length}/28`;
   const imgs = [];
+  // Sticker je Insel: verdient, wenn alle vier Buchstaben sicher sitzen
+  const row = el('div', 'stickers');
+  ZONES.forEach((z, k) => {
+    const got = hasSticker(G.state, k);
+    const s = el('button', 'sticker' + (got ? ' got' : ''), STICKERS[k]);
+    s.style.setProperty('--z', ZCOL[k]);
+    wire(s, () => {
+      Speech.stop(); Speech.say(z.ar, 'ar');
+      const name = CFG.lang === 'de' ? z.de : z.en, sure = [0, 1, 2, 3].filter((n) => mastery(G.state, k * 4 + n) === 3).length;
+      bubble(z.ar, got ? `${name} 🏅` : `${name}: ${sure}/4 💪`, { ms: 2600 });
+    });
+    row.appendChild(s);
+  });
+  grid.appendChild(row);
   LETTERS.forEach((L, i) => {
     const got = caught.includes(i);
     const c = el('button', 'lc' + (got ? '' : ' no'));
@@ -100,7 +115,7 @@ export function openDetail(G, i) {
   const fl = [tr('alone'), tr('start'), tr('middle'), tr('end')];
   P.innerHTML = `
     <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr} · ${'⭐'.repeat(lv)}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
-    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn white" id="dSounds">👂 ${tr('sounds')}</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
+    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn white" id="dSounds">👂 ${tr('sounds')}</button><button class="btn white" id="dForms">🔗 ${tr('forms2')}</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
     <h3>🔤 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
     <h3>✏️ ${tr('forms')}</h3><div class="chips">${F.map((f, k) => (!L.c && (k === 1 || k === 2)) ? '' : `<button class="chip ar" data-f="${k}">${f}<small>${fl[k]}</small></button>`).join('')}</div>
     <h3>💬 ${tr('words')} <small>${ws.length}</small></h3><div class="chips">
@@ -120,6 +135,7 @@ export function openDetail(G, i) {
     if (!canHear()) { Audio.play('wrong'); toast('🔇 ' + (CFG.lang === 'de' ? 'Dafür braucht es die arabische Stimme' : 'This needs the Arabic voice')); return; }
     G.practice(i, ['harakat', 'harakat', 'harakat']);
   });
+  wire(P.querySelector('#dForms'), () => G.practice(i, ['forms', 'forms', 'forms']));
   wire(P.querySelector('#dWords'), () => G.stage(i, 2));
   wire(P.querySelector('#dBuild'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 3); });
   wire(P.querySelector('#dMem'), () => { if (lv < 2) { Audio.play('wrong'); toast('🔒 ' + tr('lvLocked')); } else G.stage(i, 4); });

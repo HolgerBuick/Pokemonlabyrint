@@ -86,7 +86,19 @@ for (let n = 0; n < 200 && !(await page.isVisible('#detail')); n++) {
 }
 assert.equal(await page.isVisible('#detail'), true);
 step('Laut-Spiel aus dem Buch');
-await page.click('#detBack'); await page.click('#bookBack');
+await page.click('#dForms');
+await page.waitForSelector('#game .opt', { timeout: 30000 });
+await shot('formen');
+for (let n = 0; n < 200 && !(await page.isVisible('#detail')); n++) {
+  await page.evaluate(() => { const c = document.querySelector('#cardOk'); if (c?.offsetParent) c.click(); document.querySelectorAll('#game .opt:not(.gone):not(.right)').forEach((b) => b.click()); });
+  await page.waitForTimeout(400);
+}
+assert.equal(await page.isVisible('#detail'), true);
+step('Formen-Spiel aus dem Buch');
+await page.click('#detBack');
+assert.equal(await page.locator('.sticker').count(), 7);
+await shot('sticker');
+await page.click('#bookBack');
 
 // Eltern-Menü und Pause-Erinnerung
 await page.evaluate(() => { const b = document.querySelector('#bParent'); b.dispatchEvent(new PointerEvent('pointerdown')); });

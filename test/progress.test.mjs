@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitize, note, mastery, weakest, dailyOpen, dayKey, exportCode, importCode } from '../src/progress.js';
+import { sanitize, note, mastery, hasSticker, weakest, dailyOpen, dayKey, exportCode, importCode } from '../src/progress.js';
 
 test('kaputter oder leerer Spielstand wird gültig', () => {
   for (const raw of [null, 'x', { v: 2 }, { v: 1, caught: 'ja', lvl: null, stars: 'viele', stats: 7, hats: {} }]) {
@@ -31,4 +31,11 @@ test('Sicherungscode hin und zurück, Unsinn wird abgelehnt', () => {
   const s = sanitize({ v: 1, caught: [3], stars: 42, hats: ['crown'], hat: 'crown' }, 'de');
   assert.deepEqual(importCode(' ' + exportCode(s) + '\n', 'de'), s);
   for (const bad of ['', 'HARFI1.@@@', 'HARFI1.' + btoa('{"v":9}'), 'hallo']) assert.equal(importCode(bad), null);
+});
+test('Insel-Sticker erst, wenn alle vier Buchstaben sitzen', () => {
+  const s = sanitize({ v: 1 }, 'de');
+  for (let i = 0; i < 3; i++) for (let n = 0; n < 3; n++) note(s, i, true);
+  assert.equal(hasSticker(s, 0), false);
+  for (let n = 0; n < 3; n++) note(s, 3, true);
+  assert.equal(hasSticker(s, 0), true);
 });
