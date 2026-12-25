@@ -318,7 +318,27 @@ function buildGeos() {
   GEO.fcenter = prep(T(S(new THREE.SphereGeometry(0.075, 8, 6), 1, 0.6, 1), 0, 0.45, 0), '#ffcc33');
   GEO.stem = prep(T(new THREE.CylinderGeometry(0.02, 0.025, 0.42, 5), 0, 0.21, 0), '#3f9a3a');
   // Gras
-  const grassG = (n, h, w) => { const bl = []; const r = rng(n * 13 + h * 7); for (let i = 0; i < n; i++) { const a = r() * Math.PI * 2, hh = h * (0.6 + r() * 0.5); const g = new THREE.BufferGeometry(); const v = [-w, 0, 0, w, 0, 0, 0, hh, 0]; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0.15, 0, 1, 0.15, 0, 1, 0.1], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2)); g.setAttribute('color', new THREE.Float32BufferAttribute([0.72, 0.72, 0.72, 0.72, 0.72, 0.72, 1.22, 1.25, 1.1], 3)); R(g, 0.25 * (r() - 0.5), a, 0.3 * (r() - 0.5)); T(g, (r() - 0.5) * 0.35, 0, (r() - 0.5) * 0.35); bl.push(g); } return merge(bl); };
+  // Grasbüschel: auf guten Geräten gebogene, breitere Halme mit runder Spitze, sonst ein Dreieck je Halm
+  const bent = Q.seg >= 1;
+  const grassG = (n, h, w) => {
+    const list = [], r = rng(n * 13 + h * 7);
+    for (let i = 0; i < n; i++) {
+      const a = r() * Math.PI * 2, hh = h * (0.6 + r() * 0.5);
+      // [x, y, z, Helligkeit]: unten dunkler, oben hell
+      const p = bent
+        ? [[-w, 0, 0, 0.72], [w, 0, 0, 0.72], [-w * 0.85, hh * 0.55, hh * 0.08, 0.98], [w * 0.85, hh * 0.55, hh * 0.08, 0.98], [-w * 0.3, hh * 0.92, hh * 0.24, 1.18], [w * 0.3, hh * 0.92, hh * 0.24, 1.18]]
+        : [[-w, 0, 0, 0.72], [w, 0, 0, 0.72], [0, hh, 0, 1.22]];
+      const tri = bent ? [0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4] : [0, 1, 2];
+      const g = new THREE.BufferGeometry();
+      const attr = (fn, size) => new THREE.Float32BufferAttribute(tri.flatMap((k) => fn(p[k])), size);
+      g.setAttribute('position', attr((q) => q.slice(0, 3), 3));
+      g.setAttribute('normal', attr(() => [0, 1, 0.12], 3));
+      g.setAttribute('uv', attr((q) => [q[0] > 0 ? 1 : 0, q[1] / hh], 2));
+      g.setAttribute('color', attr((q) => [q[3], q[3], q[3] * 0.92], 3));
+      R(g, 0.25 * (r() - 0.5), a, 0.3 * (r() - 0.5)); T(g, (r() - 0.5) * 0.35, 0, (r() - 0.5) * 0.35); list.push(g);
+    }
+    return merge(list);
+  };
   GEO.grass = grassG(7, 0.55, 0.07);
   GEO.tallGrass = grassG(9, 1.3, 0.1);
   // Pilz
