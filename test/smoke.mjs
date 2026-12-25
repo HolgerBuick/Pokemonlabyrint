@@ -117,6 +117,17 @@ await page.evaluate(() => { HM.state.daily = ''; HM.catchAll(6); });
 await page.waitForTimeout(1500);
 await shot('handy');
 
+// vier Antworten (Insel 4) passen auf ein schmales Handy
+await page.evaluate(() => { HM.encounter(12); });
+await page.waitForSelector('#game .opt', { timeout: 60000 });
+await page.waitForTimeout(800);
+const boxes = await page.locator('#game .opt').evaluateAll((es) => es.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }));
+assert.equal(boxes.length, 4);
+assert.ok(boxes.every(([l, r]) => l >= 0 && r <= 390), JSON.stringify(boxes));
+await shot('handy-antworten');
+await page.click('#bExit');
+step('Vier Antworten passen aufs Handy');
+
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('Alles bestanden.');

@@ -77,7 +77,7 @@ export class Arena {
   }
   setCreature(idx) {
     if (this.cr) { this.plat.remove(this.cr.root); disposeTree(this.cr.root); }
-    this.cr = buildCreature(idx); this.cr.root.position.y = this.platY; this.cr.root.rotation.y = -0.2; this.plat.add(this.cr.root);
+    this.letter = idx; this.cr = buildCreature(idx); this.cr.root.position.y = this.platY; this.cr.root.rotation.y = -0.2; this.plat.add(this.cr.root);
   }
   frame() {
     const w = this.core.size.w, h = this.core.size.h, portrait = w < h;
@@ -204,7 +204,6 @@ export async function runEncounter(G, idx, o = {}) {
       // Tagesaufgabe: jede Runde hat ihren eigenen Buchstaben und Freund
       const li = rounds[r].i ?? idx;
       if (o.daily && li !== A.letter) { A.setCreature(li); E.level = zoneOf(li); }
-      A.letter = li;
       if (kind === 'wPic') await gameWord(idx, 'pic', wd);
       else if (kind === 'wHear') await gameWord(idx, 'hear', wd);
       else if (kind === 'wFirst') await gameWord(idx, 'first', wd);

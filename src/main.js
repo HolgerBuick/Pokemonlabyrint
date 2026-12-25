@@ -14,7 +14,7 @@ import { setupUpdates, install, canInstall, refreshInstallBtn, checkNow, current
 import { $, el, CFG, tr, talk, phrase, bubble, hideBubble, toast, swirl, flash, confetti, portrait, hasPortrait, wire, crName } from './ui.js';
 import { LETTERS, CREATURES, ZONES, zoneOf } from './data.js';
 import { Q, drawLetter } from './models.js';
-import { lerp, smooth, wait, nextFrame, easeInOut, shuffle } from './util.js';
+import { lerp, smooth, wait, nextFrame, easeInOut, shuffle, disposeTree } from './util.js';
 import { sanitize, mastery, weakest, dailyOpen, exportCode, importCode } from './progress.js';
 import { openShop } from './shop.js';
 import { wearHat } from './hats.js';
@@ -381,6 +381,7 @@ async function friendMenu(c) {
   player.stop(); hideBubble();
   c.emote = 'happy'; c.emoteT = 1.6; c.heartT = 1.6;
   Audio.play('cry', C.cry); Audio.play('heart');
+  $('lv1').querySelector('.ic').innerHTML = `<span class="ar">${L.ch}</span>`;
   $('lvlPic').src = portrait(i); $('lvlNm').textContent = C.word; $('lvlSub').textContent = `${L.ch}  ·  ${C.tr}`;
   [1, 2, 3, 4].forEach((k) => {
     const b = $('lv' + k); const lock = (k === 3 || k === 4) && lv < 2;
@@ -624,7 +625,7 @@ function pickAvatar(first) {
     const c = el('button', 'card', `<img src="${portrait(k, 'a')}" alt="">`);
     wire(c, () => {
       state.avatar = k; save();
-      core.scene.remove(player.rig.root);
+      core.scene.remove(player.rig.root); disposeTree(player.rig.root);
       const pos = player.pos.clone(), yaw = player.yaw;
       player.rig = makeKid(k); core.scene.add(player.rig.root); player.place(pos.x, pos.z, yaw);
       $('pick').classList.add('hide');

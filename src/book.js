@@ -115,8 +115,11 @@ export function openDetail(G, i) {
   const fl = [tr('alone'), tr('start'), tr('middle'), tr('end')];
   P.innerHTML = `
     <div class="hd"><div class="bigL ar">${L.ch}</div><div><div class="nmA ar">${L.name}</div><div class="nmE">${L.tr} · ${'⭐'.repeat(lv)}</div></div><button class="btn round blue" id="dSay">🔊</button></div>
-    <div class="acts"><button class="btn pink" id="dTrace">✍️ ${tr('trace')}</button><button class="btn green" id="dPlay">🎮</button><button class="btn white" id="dSounds">👂 ${tr('sounds')}</button><button class="btn white" id="dForms">🔗 ${tr('forms2')}</button><button class="btn blue" id="dWords">🖼️ ${tr('lv2')}</button><button class="btn ${lv >= 2 ? 'pink' : 'white'}" id="dBuild">${lv >= 2 ? '🧩' : '🔒'} ${tr('lv3')}</button><button class="btn ${lv >= 2 ? 'blue' : 'white'}" id="dMem">${lv >= 2 ? '🃏' : '🔒'} ${tr('lv4')}</button><button class="btn white" id="dWalk">🐾 ${tr('walk')}</button></div>
-    <h3>🔤 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
+    <div class="acts">${[
+      ['dTrace', 'pink', '✍️', tr('trace')], ['dPlay', 'green', '🎮', tr('play')], ['dSounds', 'white', '👂', tr('sounds')], ['dForms', 'white', '🔗', tr('forms2')],
+      ['dWords', 'blue', '🖼️', tr('lv2')], ['dBuild', lv >= 2 ? 'pink' : 'white', lv >= 2 ? '🧩' : '🔒', tr('lv3')], ['dMem', lv >= 2 ? 'blue' : 'white', lv >= 2 ? '🃏' : '🔒', tr('lv4')], ['dWalk', 'white', '🐾', tr('walk')],
+    ].map(([id, col, ic, t]) => `<button class="btn ${col}" id="${id}"><i>${ic}</i>${t}</button>`).join('')}</div>
+    <h3>🔊 ${tr('sounds')}</h3><div class="chips">${L.sounds.map((s, k) => `<button class="chip ar" data-s="${k}">${s}</button>`).join('')}</div>
     <h3>✏️ ${tr('forms')}</h3><div class="chips">${F.map((f, k) => (!L.c && (k === 1 || k === 2)) ? '' : `<button class="chip ar" data-f="${k}">${f}<small>${fl[k]}</small></button>`).join('')}</div>
     <h3>💬 ${tr('words')} <small>${ws.length}</small></h3><div class="chips">
       ${ws.map((v, k) => `<button class="chip word ar" data-w="${k}"><span class="e">${picHTML(v, portrait)}</span><span>${hlFirst(v.w)}</span></button>`).join('')}

@@ -11,9 +11,9 @@ export const ISL = [
 ];
 export const PAL = [
   { g1: '#86d85c', g2: '#5fbd47', sand: '#f4e2a8', path: '#e6c891', wet: '#c9ae78' },
-  { g1: '#f4d690', g2: '#e9bd74', sand: '#f8e5b0', path: '#d9a866', wet: '#cfae76' },
+  { g1: '#efc977', g2: '#dfaa5e', sand: '#f4da9b', path: '#d9a866', wet: '#cfae76' },
   { g1: '#9fd95f', g2: '#76c24b', sand: '#f2dea2', path: '#dcb47c', wet: '#c8ac78' },
-  { g1: '#f6e3a8', g2: '#efd696', sand: '#f9e8b5', path: '#e6cf9a', wet: '#d3b884' },
+  { g1: '#efd488', g2: '#e4c273', sand: '#f4dd9b', path: '#e6cf9a', wet: '#d3b884' },
   { g1: '#d9c869', g2: '#b9b553', sand: '#f1dca3', path: '#cda46d', wet: '#c6a774' },
   { g1: '#45b85a', g2: '#2f9c4a', sand: '#ecd99e', path: '#bb8f5e', wet: '#b8a072' },
   { g1: '#6a5fd0', g2: '#4a40a6', sand: '#d4c8f0', path: '#a395e6', wet: '#9a8cc9' },
@@ -243,6 +243,11 @@ function windify(m, k) {
       float sw = sin(uTime * 1.7 + ip.x * 0.37 + ip.z * 0.21) * 0.6 + sin(uTime * 2.9 + ip.x * 0.13) * 0.3;
       transformed.x += sw * ${k.toFixed(3)} * hh * hh;
       transformed.z += cos(uTime * 1.3 + ip.z * 0.29) * ${(k * 0.6).toFixed(3)} * hh * hh;`);
+    // flache Halme: die Rückseite bekommt sonst die Normale nach unten und wirkt wie eine dunkle Scherbe
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      #ifdef DOUBLE_SIDED
+        normal *= faceDirection;
+      #endif`);
   };
   m.customProgramCacheKey = () => 'wind' + k;
 }

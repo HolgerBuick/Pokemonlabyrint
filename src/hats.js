@@ -1,6 +1,7 @@
 // Hüte für die Spielfigur: im Sternenladen mit ⭐ freischaltbar. Alles aus Grundformen gebaut.
 import * as THREE from 'three';
 import { M, mesh, ell, pivot, addOutlines } from './models.js';
+import { disposeTree } from './util.js';
 
 export const HATS = [
   { id: 'party', price: 15, icon: '🥳', de: 'Partyhut', en: 'Party hat' },
@@ -36,7 +37,7 @@ function build(id) {
     mesh(new THREE.ConeGeometry(0.17, 0.42, 24), blue, g, [0, 0.22, 0]);
     mesh(starShape(0.055), gold, g, [0, 0.14, 0.12], 1, [-0.35, 0, 0]);
   } else if (id === 'crown') {
-    mesh(new THREE.CylinderGeometry(0.17, 0.155, 0.08, 32, 1, true), gold, g, [0, 0.04, 0]).material.side = THREE.DoubleSide;
+    mesh(new THREE.CylinderGeometry(0.17, 0.155, 0.08, 32, 1, true), M('#ffd23f', { r: 0.3, e: '#ffb000', ei: 0.25, ds: true }), g, [0, 0.04, 0]);
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2, x = Math.sin(a) * 0.165, z = Math.cos(a) * 0.165; mesh(new THREE.ConeGeometry(0.045, 0.1, 8), gold, g, [x, 0.12, z]); ell(g, M(['#ff4d6d', '#3f9dff', '#4cd07d'][k % 3], { r: 0.2, cc: 1 }), [x, 0.04, z], [0.025, 0.025, 0.025]); }
   } else if (id === 'halo') {
     for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; mesh(starShape(0.065), M(k % 2 ? '#7ff0ff' : '#ffe35c', { r: 0.3, e: k % 2 ? '#3fd0ff' : '#ffb000', ei: 0.6 }), g, [Math.sin(a) * 0.3, 0.08 + (k % 2) * 0.04, Math.cos(a) * 0.3], 1, [0, a, 0]); }
@@ -47,7 +48,7 @@ function build(id) {
 
 // Hut aufsetzen oder (id = '') abnehmen
 export function wearHat(rig, id) {
-  if (rig.hat) { rig.head.remove(rig.hat); rig.hat = null; }
+  if (rig.hat) { rig.head.remove(rig.hat); disposeTree(rig.hat); rig.hat = null; }
   if (!id || !HATS.some((h) => h.id === id)) return;
   rig.hat = build(id); rig.hat.position.set(0, 0.43, -0.01); rig.hat.rotation.x = -0.08;
   // Mütze (Junge) und Kopftuch tragen etwas höher auf
